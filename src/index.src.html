@@ -6,12 +6,28 @@
 <meta name="theme-color" content="#c23a22">
 <!--PWA-->
 <style>
-:root{color-scheme:light;--red:#c23a22;--deep:#8e2413;--line:#a63020;--ivory:#fff6e2;--ink:#21130f;--sun:#ffd04a;
+/* Color schemes: add one here and to the list in Settings. --ivory is the dice, --vow the vowels, --off unused dice. */
+:root,[data-theme=red]{--bg:#c23a22;--deep:#8e2413;--line:#a63020;--ivory:#fff6e2;--ink:#21130f;--sun:#ffd04a;--vow:#b3301a;--off:#c9a08f;--text:#fff6e2;--warn:var(--sun)}
+[data-theme=ocean]{--bg:#14557a;--deep:#0c3853;--line:#1c6790;--ivory:#f3f8fa;--ink:#0d2230;--sun:#ffc94d;--vow:#c0341d;--off:#8fb0c1;--text:#f3f8fa;--warn:var(--sun)}
+[data-theme=forest]{--bg:#2a6144;--deep:#183f2b;--line:#35734f;--ivory:#fbf6e6;--ink:#17231c;--sun:#f4c542;--vow:#a8381c;--off:#9db8a4;--text:#fbf6e6;--warn:var(--sun)}
+[data-theme=grape]{--bg:#5b3a86;--deep:#3b2360;--line:#6d4a9c;--ivory:#f8f3ff;--ink:#23143a;--sun:#ffcf5a;--vow:#b0246b;--off:#b09cc9;--text:#f8f3ff;--warn:var(--sun)}
+[data-theme=night]{--bg:#1b1e25;--deep:#0c0e12;--line:#2c313b;--ivory:#e9e6df;--ink:#16181d;--sun:#f0b93a;--vow:#b3301a;--off:#8b8d93;--text:#e9e6df;--warn:var(--sun)}
+[data-theme=day]{--bg:#e8eef2;--deep:#c6d3db;--line:#aebfca;--ivory:#ffffff;--ink:#1b2a33;--sun:#f2b632;--vow:#b3301a;--off:#9fb0bb;--text:#1b2a33;--warn:#b3301a}
+@font-face{font-family:"Fredoka";src:url(fonts/fredoka.woff2) format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"Outfit";src:url(fonts/outfit.woff2) format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"Special Elite";src:url(fonts/special-elite.woff2) format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"Bangers";src:url(fonts/bangers.woff2) format("woff2");font-weight:400 900;font-display:swap}
+:root,[data-font=slab]{--slab:Rockwell,"Rockwell Nova","Roboto Slab",Georgia,serif}
+[data-font=round]{--slab:"Fredoka",ui-rounded,system-ui,sans-serif}
+[data-font=modern]{--slab:"Outfit",Futura,system-ui,sans-serif}
+[data-font=type]{--slab:"Special Elite","American Typewriter",Courier,monospace}
+[data-font=comic]{--slab:"Bangers",Impact,sans-serif}
+:root{color-scheme:light;
 --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--rt:env(safe-area-inset-right,0px);
---c:clamp(26px,min((100vw - 20px)/11,(100dvh - 298px - var(--t) - var(--b))/11),54px);--d:min(calc(var(--c)*11/8 - 4px),54px);--slab:Rockwell,"Rockwell Nova","Roboto Slab",Georgia,serif}
+--c:clamp(26px,min((100vw - 20px)/11,(100dvh - 298px - var(--t) - var(--b))/11),54px);--d:min(calc(var(--c)*11/8 - 4px),54px)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--red);color:var(--ivory);font:16px/1.45 system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;touch-action:manipulation}
-html{background:var(--red);overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;touch-action:manipulation}
+html{background:var(--bg);overscroll-behavior:none}
 main{width:calc(var(--c)*11);margin:auto;padding:calc(8px + var(--t)) 0 calc(12px + var(--b))}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
@@ -24,29 +40,39 @@ h1{font:700 24px/1.05 var(--slab);margin:0}
 #top{display:flex;align-items:center;gap:6px}
 .ico{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:var(--deep)}
 .ico svg{width:22px;height:22px}
-@media (max-width:350px){h1{font-size:20px}}
+@media (max-width:350px){h1{font-size:20px}[data-font=type] h1{font-size:16px}}
 #clock{font:700 38px/1 var(--slab);font-variant-numeric:tabular-nums;min-width:52px;text-align:right}
 #bar{height:8px;background:var(--deep);border-radius:4px;overflow:hidden;margin-bottom:8px}
 #bar i{display:block;height:100%;width:100%;background:var(--sun);transform-origin:left}
-.low #clock{color:var(--sun)}
+.low #clock{color:var(--warn)}
 #board{position:relative;width:calc(var(--c)*11);height:calc(var(--c)*11);background:var(--deep) linear-gradient(var(--line) 2px,transparent 2px) 0 -1px/var(--c) var(--c);border-radius:8px;overflow:hidden;touch-action:none}
 #board::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--line) 2px,transparent 2px) -1px 0/var(--c) var(--c)}
 #hot{position:absolute;width:var(--c);height:var(--c);background:var(--sun);opacity:.55;border-radius:6px}
-.die{display:grid;place-items:center;width:calc(var(--c) - 3px);height:calc(var(--c) - 3px);border-radius:22%;background:var(--ivory);color:var(--ink);font:700 calc(var(--c)*.6)/1 var(--slab);box-shadow:inset 0 -3px 0 #e2cfa6,0 2px 3px #0005;touch-action:none}
+.die{display:grid;place-items:center;width:calc(var(--c) - 3px);height:calc(var(--c) - 3px);border-radius:22%;background:var(--ivory);color:var(--ink);font:700 calc(var(--c)*.6)/1 var(--slab);box-shadow:inset 0 -3px 0 #0002,0 2px 3px #0005;touch-action:none}
 #board .die{position:absolute}
-.wild{background:var(--sun);box-shadow:inset 0 -3px 0 #d99f16,0 2px 3px #0005}
-.vow{color:#b3301a}
+.wild{background:var(--sun);box-shadow:inset 0 -3px 0 #0003,0 2px 3px #0005}
+.vow{color:var(--vow)}
 .sel{outline:3px solid var(--sun);outline-offset:1px}
 .lift{opacity:.25}
-.off{background:#c9a08f;color:#5b2a1e;box-shadow:none}
-#ghost{position:fixed;left:0;top:0;z-index:5;pointer-events:none;width:calc(var(--c) + 6px);height:calc(var(--c) + 6px);box-shadow:inset 0 -3px 0 #e2cfa6,0 10px 16px #0007}
+.off{background:var(--off);color:var(--ink);box-shadow:none}
+#ghost{position:fixed;left:0;top:0;z-index:5;pointer-events:none;width:calc(var(--c) + 6px);height:calc(var(--c) + 6px);box-shadow:inset 0 -3px 0 #0002,0 10px 16px #0007}
 .rolling .die{animation:r .5s ease-out}
 #tray.mix .die{animation:m .28s ease-out}
 @keyframes m{0%{transform:scale(.6) rotate(-25deg)}}
 #paused{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:var(--deep);padding:20px}
 #paused b{font:700 34px/1.2 var(--slab)}
 @keyframes r{0%{transform:translateY(-26px) rotate(-200deg)}70%{transform:translateY(4px) rotate(12deg)}}
-</style></head><body>
+/* iOS draws white status bar text, so the light scheme needs a dark strip behind it */
+[data-theme=day] body::before,[data-theme=day] .page::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--t);background:var(--ink);z-index:2}
+</style><script>
+// Runs before anything is drawn, so the page never flashes the default look.
+window.look = s => {
+  const d = document.documentElement; d.dataset.theme = s.theme || 'red'; d.dataset.font = s.font || 'slab';
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(d).getPropertyValue('--bg').trim();
+};
+try { look(JSON.parse(localStorage.getItem('words-fighting-settings')) || {}); } catch { look({}); }
+</script>
+</head><body>
 <main id="app">
 <header><div><h1>Words Fighting</h1><div id="live" hidden></div><div id="tot"></div></div><div id="top"><button id="pause" class="ico" aria-label="Pause" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button><button id="gear" class="ico" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 7h8M19 7h2M3 17h2M13 17h8"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></button><div id="clock" role="timer">60</div></div></header>
 <div id="bar"><i></i></div>
@@ -54,12 +80,12 @@ h1{font:700 24px/1.05 var(--slab);margin:0}
 <style>
 #low{padding-top:10px}
 #tray{display:grid;grid-template-columns:repeat(8,1fr);gap:6px 0;justify-items:center}
-#tray span{width:var(--d);height:var(--d);border-radius:22%;background:#a93020}
+#tray span{width:var(--d);height:var(--d);border-radius:22%;background:#0002}
 #tray .die{width:var(--d);height:var(--d);font-size:calc(var(--d)*.6)}
 #how{margin:0;min-height:80px}
 #msg{min-height:22px;font-size:14px;margin:6px 0;text-align:center}
 #acts{display:flex;flex-wrap:wrap;gap:8px}
-#go{flex:1 1 110px;height:52px;border-radius:12px;background:var(--sun);color:var(--ink);font:700 22px/1 var(--slab);box-shadow:inset 0 -4px 0 #d99f16}
+#go{flex:1 1 110px;height:52px;border-radius:12px;background:var(--sun);color:var(--ink);font:700 22px/1 var(--slab);box-shadow:inset 0 -4px 0 #0003}
 #go:active{transform:translateY(2px)}
 .alt{height:52px;padding:0 14px;border-radius:12px;background:var(--deep);font-weight:600}
 #res{display:flex;gap:14px;align-items:center;margin-bottom:10px}
@@ -67,7 +93,7 @@ h1{font:700 24px/1.05 var(--slab);margin:0}
 #words{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 #words>*{padding:0 12px;min-height:36px;line-height:36px;border-radius:8px;font:700 16px/36px var(--slab);background:var(--ivory);color:var(--ink)}
 #words small{font:600 13px system-ui;opacity:.7}
-#words .bad{background:var(--deep);color:var(--ivory);min-height:44px;line-height:44px}
+#words .bad{background:var(--deep);color:var(--text);min-height:44px;line-height:44px}
 /* Phone on its side: board left, everything else right */
 @media (orientation:landscape) and (max-height:500px){
 :root{--c:clamp(24px,calc((100dvh - 12px - var(--b))/11),40px);--d:min(44px,calc((100vw - var(--c)*11 - 60px - var(--l) - var(--rt))/5 - 4px))}
@@ -88,17 +114,17 @@ main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px +
 </main>
 <style>
 #pick{border:0;border-radius:16px;background:var(--ivory);color:var(--ink);padding:16px;width:min(360px,94vw)}
-#pick::backdrop{background:#3b0d05b0}
+#pick::backdrop{background:#000a}
 #pick b{font:700 20px/1.2 var(--slab)}
 #abc{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:12px 0}
-#abc button{height:46px;border-radius:9px;background:var(--sun);font:700 22px/1 var(--slab)}
-#back{height:44px;width:100%;border-radius:9px;background:#ead9b5;font-weight:600}
+#abc button{height:46px;border-radius:9px;background:var(--sun);color:var(--ink);font:700 22px/1 var(--slab)}
+#back{height:44px;width:100%;border-radius:9px;background:#0002;font-weight:600}
 </style>
 <dialog id="pick" aria-label="Choose a letter for the wild die"><b>Wild die: pick a letter</b><div id="abc"></div><button id="back">Back to tray</button></dialog>
 <style>
-.page{border:0;margin:0;padding:0;width:100vw;max-width:none;height:100dvh;max-height:none;background:var(--red);color:var(--ivory);overflow-y:auto;overscroll-behavior:contain}
+.page{border:0;margin:0;padding:0;width:100vw;max-width:none;height:100dvh;max-height:none;background:var(--bg);color:var(--text);overflow-y:auto;overscroll-behavior:contain}
 .page form{max-width:480px;margin:auto;padding:calc(8px + var(--t)) calc(16px + var(--rt)) calc(24px + var(--b)) calc(16px + var(--l))}
-.page header{position:sticky;top:0;background:var(--red);z-index:1}
+.page header{position:sticky;top:0;background:var(--bg);z-index:1}
 .page h2{font:700 24px/1.05 var(--slab);margin:0}
 .done{height:44px;padding:0 20px;border-radius:12px;background:var(--sun);color:var(--ink);font-weight:700}
 .page fieldset{border:0;margin:14px 0 0;padding:0}
@@ -109,7 +135,11 @@ main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px +
 .seg label{position:relative;display:grid;place-items:center;height:46px;border-radius:10px;background:var(--deep);font-weight:600;cursor:pointer}
 .seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
 .seg label:has(:checked){background:var(--sun);color:var(--ink)}
-.seg label:has(:focus-visible),.sw input:focus-visible{outline:3px solid var(--ivory);outline-offset:2px}
+.seg label:has(:focus-visible),.sw input:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+.looks label{grid-auto-flow:column;justify-content:start;gap:8px;padding:0 9px;font-size:14px;background:var(--bg)!important;color:var(--text)!important;box-shadow:inset 0 0 0 2px var(--line)}
+.looks span{display:grid;place-items:center;width:28px;height:28px;border-radius:22%;background:var(--ivory);color:var(--ink);font:700 18px/1 var(--slab);box-shadow:3px 3px 0 var(--sun)}
+.looks label:has(:checked){box-shadow:inset 0 0 0 3px var(--text)}
+.fonts label{font:700 18px/1 var(--slab)}
 .sw{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;border-top:1px solid var(--line);cursor:pointer}
 .sw small{margin:0!important}
 .sw input{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:32px;margin:0;border-radius:16px;background:var(--deep);position:relative;cursor:pointer}
@@ -127,7 +157,9 @@ main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px +
 <small id="later">Each timer keeps its own best round.</small></fieldset>
 <fieldset><legend>Letter order</legend><div class="seg two">
 <label><input type="radio" name="sort" value="mixed">Mixed</label><label><input type="radio" name="sort" value="vowels">Vowels first</label></div>
-<small>Vowels first groups A, E, I, O, U in red, then consonants, then the wild.</small></fieldset>
+<small>Vowels first groups A, E, I, O, U in color, then consonants, then the wild.</small></fieldset>
+<fieldset><legend>Colors</legend><div class="seg looks"><label data-theme="red"><input type="radio" name="theme" value="red"><span>A</span>Classic</label><label data-theme="ocean"><input type="radio" name="theme" value="ocean"><span>A</span>Ocean</label><label data-theme="forest"><input type="radio" name="theme" value="forest"><span>A</span>Forest</label><label data-theme="grape"><input type="radio" name="theme" value="grape"><span>A</span>Grape</label><label data-theme="night"><input type="radio" name="theme" value="night"><span>A</span>Midnight</label><label data-theme="day"><input type="radio" name="theme" value="day"><span>A</span>Daylight</label></div></fieldset>
+<fieldset><legend>Letter style</legend><div class="seg fonts"><label data-font="slab"><input type="radio" name="font" value="slab">Classic</label><label data-font="round"><input type="radio" name="font" value="round">Rounded</label><label data-font="modern"><input type="radio" name="font" value="modern">Modern</label><label data-font="type"><input type="radio" name="font" value="type">Typewriter</label><label data-font="comic"><input type="radio" name="font" value="comic">Comic</label></div></fieldset>
 <fieldset><legend>Game</legend>
 <label class="sw"><span>Live score<small>Shows your score as you build</small></span><input type="checkbox" role="switch" name="live"></label>
 <label class="sw"><span>Sound effects</span><input type="checkbox" role="switch" name="sound"></label>
@@ -154,7 +186,7 @@ main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px +
 #list p em{font:14px system-ui}
 .mini{display:grid;flex:none;gap:2px;padding:5px;border-radius:8px;background:var(--deep)}
 .mini span{display:grid;place-items:center;width:var(--m);height:var(--m);border-radius:22%;background:var(--ivory);color:var(--ink);font:700 calc(var(--m)*.68)/1 var(--slab)}
-.mini .w{background:var(--sun)}.mini .x{background:#c9a08f;color:#5b2a1e}
+.mini .w{background:var(--sun)}.mini .x{background:var(--off)}
 #more{width:100%}
 </style>
 <dialog id="hist" class="page" aria-label="History"><form method="dialog">
@@ -186,7 +218,7 @@ const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } c
 
 // Player settings. secs 0 means no time limit.
 const SKEY = 'words-fighting-settings', PKEY = 'words-fighting-paused';
-let set = { secs: 60, sort: 'mixed', sound: true, two: true, auto: true, live: true };
+let set = { secs: 60, sort: 'mixed', sound: true, two: true, auto: true, live: true, theme: 'red', font: 'slab' };
 try { set = Object.assign(set, JSON.parse(localStorage.getItem(SKEY)) || {}); } catch {}
 let round = { secs: set.secs, two: set.two }, order = [], left = 0, lastBeep = 0; // round: settings locked in at roll
 
@@ -442,14 +474,15 @@ const form = $('set').querySelector('form');
 let sure = false;
 const wipe = (yes, text) => { sure = yes; $('wipe').textContent = text; };
 $('gear').onclick = () => {
-  form.secs.value = set.secs; form.sort.value = set.sort;
+  form.secs.value = set.secs; form.sort.value = set.sort; form.theme.value = set.theme; form.font.value = set.font;
   for (const k of ['sound', 'two', 'auto', 'live']) form[k].checked = set[k];
   $('later').textContent = 'Each timer keeps its own best round.' + (phase === 'pause' ? ' A new time starts with your next roll.' : '');
   wipe(false, 'Reset scores and history');
   $('set').showModal(); $('set').scrollTop = 0;
 };
 form.onchange = e => {
-  set = { secs: +form.secs.value, sort: form.sort.value, sound: form.sound.checked, two: form.two.checked, auto: form.auto.checked, live: form.live.checked };
+  set = { secs: +form.secs.value, sort: form.sort.value, sound: form.sound.checked, two: form.two.checked, auto: form.auto.checked, live: form.live.checked, theme: form.theme.value, font: form.font.value };
+  look(set);
   try { localStorage.setItem(SKEY, JSON.stringify(set)); } catch {}
   if (e.target.name === 'sort') { arrange(); if (phase === 'pause') stash(); }
   if (e.target.name === 'sound') click();
