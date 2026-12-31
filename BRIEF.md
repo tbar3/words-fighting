@@ -68,8 +68,9 @@ The physical game also has an advanced mode. Its rules are unknown, so it is not
 | `app/sw.js` | Service worker, cache-first. This is what makes it work offline. |
 | `app/manifest.webmanifest`, `app/icon-*.png` | Home Screen install details. |
 | `src/index.src.html` | The source: all HTML, CSS and JavaScript. Edit this. |
-| `src/words.txt` | Word list from the npm package `word-list` 4.1.0 (MIT, license included). |
-| `build.py` | Puts the word list into the source and writes `app/index.html`. |
+| `src/words.txt` | ENABLE word list (public domain), made for word games. Not an official Scrabble list: those are copyrighted. |
+| `src/extra-words.txt` | Newer words added by hand. Add your own here. |
+| `build.py` | Puts the word lists into the source and writes `app/index.html`. |
 
 To change the app: edit `src/index.src.html`, change the version string `V` in `app/sw.js`, run `python3 build.py`, then redeploy. If `V` is not changed, installed phones keep the old version.
 
@@ -77,7 +78,7 @@ To change the app: edit `src/index.src.html`, change the version string `V` in `
 
 - Plain HTML, CSS and JavaScript. No framework, packages or network calls.
 - The game settings are at the top of the script: `N` (board size, 11), `PER_LETTER`, `PER_UNUSED` and `DICE`.
-- The dictionary holds about 220,000 words of 2 to 11 letters, compressed by front coding and unpacked into a `Set` on load.
+- The dictionary holds about 141,000 words of 2 to 11 letters, compressed by front coding and unpacked into a `Set` on load.
 - Colors are CSS variables at the top of the stylesheet: `--red` background, `--deep` board, `--line` grid, `--ivory` dice, `--ink` letters, `--sun` accent. If the background changes, also change `theme-color`, the manifest colors and the icons.
 - Dragging uses pointer events, not HTML drag and drop, which is unreliable on iOS.
 - Scores are in `localStorage` under `words-fighting-v1`, settings under `words-fighting-settings`, and a paused round under `words-fighting-paused`. They are per device.

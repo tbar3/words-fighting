@@ -1,8 +1,8 @@
-"""Build app/index.html from src/index.src.html + src/words.txt. Run: python3 build.py"""
+"""Build app/index.html from src/index.src.html + src/words.txt + src/extra-words.txt. Run: python3 build.py"""
 import re, pathlib
 root = pathlib.Path(__file__).parent
 s = (root / 'src/index.src.html').read_text()
-words = sorted(w for w in (root / 'src/words.txt').read_text().split() if re.fullmatch('[a-z]{2,11}', w))
+words = sorted(w for w in {w for f in ('words', 'extra-words') for w in (root / f'src/{f}.txt').read_text().split()} if re.fullmatch('[a-z]{2,11}', w))
 prev, out = '', []
 for w in words:  # front coding: capital = letters shared with previous word (A=0), then the rest
     n = 0
