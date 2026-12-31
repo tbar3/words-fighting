@@ -57,6 +57,8 @@ The physical game also has an advanced mode. Its rules are unknown, so it is not
 
 - **Pause** stops the clock and hides the letters. The paused round is saved, so it survives the app closing.
 - **Shuffle** reorders the letters still in the tray.
+- **Live score** replaces the title during a round. It can be turned off in Settings.
+- **History** lists finished rounds by highest score or newest, each with its words and board, and can be filtered by timer. It keeps up to 1,000 rounds, dropping the lowest first. Rounds with an empty board are not saved.
 - **Settings:** timer (30 seconds to 3 minutes, or no limit), letter order (mixed or vowels first), sound, two-letter words, pause on leaving, how to play, and reset scores. Best round is kept separately for each timer.
 
 ## Files
@@ -81,7 +83,7 @@ To change the app: edit `src/index.src.html`, change the version string `V` in `
 - The dictionary holds about 141,000 words of 2 to 11 letters, compressed by front coding and unpacked into a `Set` on load.
 - Colors are CSS variables at the top of the stylesheet: `--red` background, `--deep` board, `--line` grid, `--ivory` dice, `--ink` letters, `--sun` accent. If the background changes, also change `theme-color`, the manifest colors and the icons.
 - Dragging uses pointer events, not HTML drag and drop, which is unreliable on iOS.
-- Scores are in `localStorage` under `words-fighting-v1`, settings under `words-fighting-settings`, and a paused round under `words-fighting-paused`. They are per device.
+- Scores are in `localStorage` under `words-fighting-v1`, settings under `words-fighting-settings`, a paused round under `words-fighting-paused`, and the history under `words-fighting-history`. They are per device.
 
 ## iPhone behavior to keep
 
