@@ -28,7 +28,7 @@ What I asked for:
 From a published review of the physical game (not the official rule sheet):
 
 - 15 letter dice, one minute, words connect crossword-style.
-- +2 points per word, -1 point per unused die.
+- +2 points per letter in each valid word, so a letter shared by an across and a down word counts in both. -1 point per unused die. (Corrected by the owner; the first version scored +2 per word.)
 - A wild can be any letter, but stays that letter in every word it touches.
 
 Decisions made while building, because the review did not cover them:
@@ -70,7 +70,7 @@ To change the app: edit `src/index.src.html`, run `python3 build.py`, change the
 ## Technical notes
 
 - Plain HTML, CSS and JavaScript. No framework, packages or network calls.
-- The game settings are at the top of the script: `N` (board size, 11), `SECONDS`, `PER_WORD`, `PER_UNUSED` and `DICE`.
+- The game settings are at the top of the script: `N` (board size, 11), `SECONDS`, `PER_LETTER`, `PER_UNUSED` and `DICE`.
 - The dictionary holds about 220,000 words of 2 to 11 letters, compressed by front coding and unpacked into a `Set` on load.
 - Colors are CSS variables at the top of the stylesheet: `--red` background, `--deep` board, `--line` grid, `--ivory` dice, `--ink` letters, `--sun` accent. If the background changes, also change `theme-color`, the manifest colors and the icons.
 - Dragging uses pointer events, not HTML drag and drop, which is unreliable on iOS.

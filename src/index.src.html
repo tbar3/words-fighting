@@ -56,6 +56,7 @@ h1{font:700 24px/1.05 var(--slab);margin:0}
 #pts{font:700 52px/1 var(--slab)}
 #words{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 #words>*{padding:0 12px;min-height:36px;line-height:36px;border-radius:8px;font:700 16px/36px var(--slab);background:var(--ivory);color:var(--ink)}
+#words small{font:600 13px system-ui;opacity:.7}
 #words .bad{background:var(--deep);color:var(--ivory);min-height:44px;line-height:44px}
 /* Phone on its side: board left, everything else right */
 @media (orientation:landscape) and (max-height:500px){
@@ -87,7 +88,7 @@ main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px +
 <script>
 {
 // ---- settings: easy to change ----
-const N = 11, SECONDS = 60, PER_WORD = 2, PER_UNUSED = -1;
+const N = 11, SECONDS = 60, PER_LETTER = 2, PER_UNUSED = -1;
 const DICE = ['AAEEOI','AEIOUE','AEEIOY','AAIOUE','EENRST','AINRST','LNRSTO','DLNRTS',
               'DGHLTE','BCMPDG','BFHPWY','CKMVLR','HTNSCP','JQXZKV','*ENRST'];
 
@@ -223,18 +224,18 @@ function score() {
     const run = [d]; let n; while (n = at(d.r + a * run.length, d.c + b * run.length)) run.push(n);
     if (run.length < 2) continue;
     const w = run.map(face).join(''), good = dict.has(w.toLowerCase()) || ok.has(w);
-    words.push({ w, good }); if (good) run.forEach(x => used.add(x));
+    words.push({ w, good, pts: run.length * PER_LETTER }); if (good) run.forEach(x => used.add(x));
   }
-  const good = words.filter(x => x.good).length, un = dice.length - used.size;
-  return { words, good, un, pts: good * PER_WORD + un * PER_UNUSED };
+  const good = words.filter(x => x.good), plus = good.reduce((a, x) => a + x.pts, 0), un = dice.length - used.size;
+  return { words, good: good.length, plus, un, pts: plus + un * PER_UNUSED };
 }
 function show() {
   const s = score(), pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   save.rounds[save.rounds.length - 1] = s.pts;
   save.best = Math.max(prevBest ?? -99, s.pts); store();
   $('pts').textContent = s.pts;
-  $('sum').textContent = `${pl(s.good, 'word')} (+${s.good * PER_WORD}), ${s.un ? `${s.un} unused ${s.un === 1 ? 'die' : 'dice'} (−${s.un})` : 'every die used'}`;
-  $('words').innerHTML = s.words.map(x => x.good ? `<span>${x.w}</span>` : `<button class="bad" data-w="${x.w}"><s>${x.w}</s><u>Allow</u></button>`).join('');
+  $('sum').textContent = `${pl(s.good, 'word')} (+${s.plus}), ${s.un ? `${s.un} unused ${s.un === 1 ? 'die' : 'dice'} (−${s.un})` : 'every die used'}`;
+  $('words').innerHTML = s.words.map(x => x.good ? `<span>${x.w} <small>+${x.pts}</small></span>` : `<button class="bad" data-w="${x.w}"><s>${x.w}</s><u>Allow</u></button>`).join('');
   draw();
 }
 $('words').onclick = e => { const b = e.target.closest('.bad'); if (b) { ok.add(b.dataset.w); show(); } };
