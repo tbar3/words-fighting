@@ -71,7 +71,7 @@ The physical game also has an advanced mode. Its rules are unknown, so it is not
 | `src/words.txt` | Word list from the npm package `word-list` 4.1.0 (MIT, license included). |
 | `build.py` | Puts the word list into the source and writes `app/index.html`. |
 
-To change the app: edit `src/index.src.html`, run `python3 build.py`, change the version string `V` in `app/sw.js`, then redeploy. If `V` is not changed, installed phones keep the old version.
+To change the app: edit `src/index.src.html`, change the version string `V` in `app/sw.js`, run `python3 build.py`, then redeploy. If `V` is not changed, installed phones keep the old version.
 
 ## Technical notes
 

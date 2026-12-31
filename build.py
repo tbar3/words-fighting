@@ -8,10 +8,16 @@ for w in words:  # front coding: capital = letters shared with previous word (A=
     n = 0
     while n < min(len(prev), len(w)) and prev[n] == w[n]: n += 1
     out.append(chr(65 + n) + w[n:]); prev = w
-s = s.replace('@@DICT@@', ''.join(out))
+ver = re.search(r"V = 'words-fighting-(\d+)'", (root / 'app/sw.js').read_text())[1]  # shown in Settings
+s = s.replace('@@DICT@@', ''.join(out)).replace('@@VER@@', ver)
 HEAD = '''<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Words Fighting"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'''
-SW = "<script>if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});</script>"
+# Registers the service worker, looks for a new version on open and on return, and reloads into it between rounds.
+SW = '''<script>if('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const sw = navigator.serviceWorker, had = !!sw.controller; let wait = 0;
+  sw.addEventListener('controllerchange', () => { if (had && !wait) wait = setInterval(() => { if (window.canReload()) { clearInterval(wait); location.reload(); } }, 300); });
+  sw.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); })).catch(() => {});
+}</script>'''
 (root / 'app/index.html').write_text(s.replace('<!--PWA-->', HEAD).replace('<!--SW-->', SW))
 print(len(words), 'words; wrote app/index.html')

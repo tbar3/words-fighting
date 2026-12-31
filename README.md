@@ -4,6 +4,6 @@ A one-minute word dice game for iPhone. Roll 15 letter dice, spell a first word,
 
 - `app/` is the finished site that Vercel serves.
 - `src/index.src.html` is the source. Edit this, not `app/index.html`.
-- After an edit, run `python3 build.py` and change the version `V` in `app/sw.js`, or installed phones keep the old version.
+- After an edit, change the version `V` in `app/sw.js`, then run `python3 build.py`. Without a new version, installed phones keep the old one. Settings shows the version, and open apps switch to a new one between rounds.
 
 Rules and design notes are in [BRIEF.md](BRIEF.md). The word list is from the npm package `word-list` (MIT, see `src/words-LICENSE.txt`).

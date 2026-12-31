@@ -137,6 +137,7 @@ main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px +
 <li>Each unused letter is −1. Only your largest connected group counts.</li>
 <li>The yellow ★ die can be any letter.</li></ul></fieldset>
 <button type="button" id="wipe" class="alt">Reset all scores</button>
+<small style="text-align:center">Version @@VER@@</small>
 </form></dialog>
 <script id="dict" type="text/plain">@@DICT@@</script>
 <script>
@@ -418,6 +419,9 @@ let old = null;
 try { old = JSON.parse(localStorage.getItem(PKEY)); } catch {}
 if (old?.dice?.length) { ({ dice, order, free, round } = old); left = round.secs ? old.left : Infinity; phase = 'pause'; clock(left); draw(); }
 else idle();
+
+// The update script asks this before reloading, so a new version never interrupts a round.
+window.canReload = () => !document.querySelector('dialog[open]') && (phase === 'idle' || phase === 'pause' || phase === 'end' && document.hidden);
 }
 </script>
 <!--SW-->
