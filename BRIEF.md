@@ -1,0 +1,102 @@
+# Words Fighting: build brief
+
+A one-minute, single-player word dice game that runs in the browser and works offline. The app is built and working. This file explains what was asked for, what exists, and what is left to do.
+
+## Your first task
+
+Deploy the `app/` folder to Vercel production as a new static project called `words-fighting`. It needs no framework and no build step. Then give me the production URL and check that:
+
+- The production URL opens without a Vercel login (Deployment Protection must not block it).
+- `manifest.webmanifest`, `sw.js` and both icons return 200.
+- `sw.js` is not served with a long cache lifetime, or updates will not reach phones.
+
+## Requirements
+
+What I asked for:
+
+1. A web app version of a letter-dice game like Fighting Words, for my own play.
+2. Playable offline.
+3. A one-minute timer.
+4. A "Roll" button.
+5. Tap letters to create the first word.
+6. After that, drag letters to add words.
+7. Optimized for iPhone.
+8. Color scheme matched to the dice game, with an original vintage-dice look and no logo or package design from Fighting Words. The app was first called Minute Words and was renamed Words Fighting at the owner's request.
+
+## Rules of the game
+
+From a published review of the physical game (not the official rule sheet):
+
+- 15 letter dice, one minute, words connect crossword-style.
+- +2 points per word, -1 point per unused die.
+- A wild can be any letter, but stays that letter in every word it touches.
+
+Decisions made while building, because the review did not cover them:
+
+- The letters on each die are an original mix. One die has a wild on one of its six faces.
+- Two-letter words count.
+- Only the largest connected group of dice scores. Loose dice count as unused.
+- A die counts as used only if it is part of at least one valid word.
+- An invalid word scores 0. The player can tap "Allow" to accept a word the dictionary lacks.
+- The same word made twice scores twice.
+- The timer keeps running if the app goes to the background.
+
+The physical game also has an advanced mode. Its rules are unknown, so it is not built.
+
+## How it plays
+
+1. **Roll** throws the dice and starts the 60 seconds after a half-second animation. The button becomes **Finish**.
+2. While only the first word exists, tapping a die in the tray adds it to a centered row. Tapping a placed die sends it back and closes the gap.
+3. The first drag onto the board switches to free placement. From then on, tapping a tray die selects it and tapping a square places it, as an alternative to dragging.
+4. Dropping onto an occupied square swaps the two dice, or sends the old one back to the tray. Dropping off the board returns a die to the tray.
+5. Placing a wild opens an A to Z picker. Tapping a placed wild reopens it.
+6. If the layout reaches an edge and there is room on the other side, everything shifts by one square.
+7. At zero, or on **Finish**, the board locks and shows the words, unused dice and score. Running total and best round are saved on the device.
+
+## Files
+
+| Path | What it is |
+| --- | --- |
+| `app/` | The finished site. Deploy this folder as is. |
+| `app/index.html` | Generated. Do not edit by hand. |
+| `app/sw.js` | Service worker, cache-first. This is what makes it work offline. |
+| `app/manifest.webmanifest`, `app/icon-*.png` | Home Screen install details. |
+| `src/index.src.html` | The source: all HTML, CSS and JavaScript. Edit this. |
+| `src/words.txt` | Word list from the npm package `word-list` 4.1.0 (MIT, license included). |
+| `build.py` | Puts the word list into the source and writes `app/index.html`. |
+
+To change the app: edit `src/index.src.html`, run `python3 build.py`, change the version string `V` in `app/sw.js`, then redeploy. If `V` is not changed, installed phones keep the old version.
+
+## Technical notes
+
+- Plain HTML, CSS and JavaScript. No framework, packages or network calls.
+- The game settings are at the top of the script: `N` (board size, 11), `SECONDS`, `PER_WORD`, `PER_UNUSED` and `DICE`.
+- The dictionary holds about 220,000 words of 2 to 11 letters, compressed by front coding and unpacked into a `Set` on load.
+- Colors are CSS variables at the top of the stylesheet: `--red` background, `--deep` board, `--line` grid, `--ivory` dice, `--ink` letters, `--sun` accent. If the background changes, also change `theme-color`, the manifest colors and the icons.
+- Dragging uses pointer events, not HTML drag and drop, which is unreliable on iOS.
+- Scores are in `localStorage` under `words-fighting-v1`. They are per device.
+
+## iPhone behavior to keep
+
+- Installs from Safari with Share, then Add to Home Screen, and opens full screen.
+- Respects the notch and home indicator through `safe-area-inset` values.
+- The board scales to screen width and height so a round fits without scrolling. In landscape, the board sits on the left and the tray on the right.
+- On touch, the dragged die floats 34px above the finger so it stays visible, and the target square lights up.
+- Dragging does not scroll the page, and double-tap zoom, text selection and long-press menus are off.
+
+## Test status
+
+Tested in Chrome with touch emulation at iPhone screen sizes: rolling, tapping, dragging, the wild picker, scoring, the timer running out, and reloading offline.
+
+**Not tested on a real iPhone or in Safari.** After deploying, check on the phone:
+
+- [ ] Add to Home Screen, open once online, then open in airplane mode.
+- [ ] Drag dice quickly, including to the board edges.
+- [ ] The wild picker opens and closes.
+- [ ] Nothing sits under the notch or home indicator.
+- [ ] Total and best round survive closing the app.
+
+## Possible next steps (not requested yet)
+
+- Match the dice letters, scoring and advanced mode to the official rule sheet.
+- Pass-and-play for two or more people.

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Words Fighting</title>
+<meta name="claude:search" content="A one-minute word dice game. Roll 15 letter dice, tap letters to spell the first word, then drag the rest onto a grid to build crossing words before time runs out. Words are checked against a built-in dictionary and scored. Ivory dice on a tomato-red board. Similar to crossword dice and speed word tile games.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#c23a22">
+<!--PWA-->
+<style>
+:root{color-scheme:light;--red:#c23a22;--deep:#8e2413;--line:#a63020;--ivory:#fff6e2;--ink:#21130f;--sun:#ffd04a;
+--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--rt:env(safe-area-inset-right,0px);
+--c:clamp(26px,min((100vw - 20px)/11,(100dvh - 298px - var(--t) - var(--b))/11),54px);--d:min(calc(var(--c)*11/8 - 4px),54px);--slab:Rockwell,"Rockwell Nova","Roboto Slab",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--red);color:var(--ivory);font:16px/1.45 system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;touch-action:manipulation}
+html{background:var(--red);overscroll-behavior:none}
+main{width:calc(var(--c)*11);margin:auto;padding:calc(8px + var(--t)) 0 calc(12px + var(--b))}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{display:flex;align-items:center;justify-content:space-between;height:54px}
+h1{font:700 24px/1.05 var(--slab);margin:0}
+#tot{font-size:14px}
+#clock{font:700 38px/1 var(--slab);font-variant-numeric:tabular-nums;min-width:52px;text-align:right}
+#bar{height:8px;background:var(--deep);border-radius:4px;overflow:hidden;margin-bottom:8px}
+#bar i{display:block;height:100%;width:100%;background:var(--sun);transform-origin:left}
+.low #clock{color:var(--sun)}
+#board{position:relative;width:calc(var(--c)*11);height:calc(var(--c)*11);background:var(--deep) linear-gradient(var(--line) 2px,transparent 2px) 0 -1px/var(--c) var(--c);border-radius:8px;overflow:hidden;touch-action:none}
+#board::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--line) 2px,transparent 2px) -1px 0/var(--c) var(--c)}
+#hot{position:absolute;width:var(--c);height:var(--c);background:var(--sun);opacity:.55;border-radius:6px}
+.die{display:grid;place-items:center;width:calc(var(--c) - 3px);height:calc(var(--c) - 3px);border-radius:22%;background:var(--ivory);color:var(--ink);font:700 calc(var(--c)*.6)/1 var(--slab);box-shadow:inset 0 -3px 0 #e2cfa6,0 2px 3px #0005;touch-action:none}
+#board .die{position:absolute}
+.wild{background:var(--sun);box-shadow:inset 0 -3px 0 #d99f16,0 2px 3px #0005}
+.sel{outline:3px solid var(--sun);outline-offset:1px}
+.lift{opacity:.25}
+.off{background:#c9a08f;color:#5b2a1e;box-shadow:none}
+#ghost{position:fixed;left:0;top:0;z-index:5;pointer-events:none;width:calc(var(--c) + 6px);height:calc(var(--c) + 6px);box-shadow:inset 0 -3px 0 #e2cfa6,0 10px 16px #0007}
+.rolling .die{animation:r .5s ease-out}
+@keyframes r{0%{transform:translateY(-26px) rotate(-200deg)}70%{transform:translateY(4px) rotate(12deg)}}
+</style></head><body>
+<main id="app">
+<header><div><h1>Words Fighting</h1><div id="tot"></div></div><div id="clock" role="timer">60</div></header>
+<div id="bar"><i></i></div>
+<div id="board" aria-label="Board"></div>
+<style>
+#low{padding-top:10px}
+#tray{display:grid;grid-template-columns:repeat(8,1fr);gap:6px 0;justify-items:center}
+#tray span{width:var(--d);height:var(--d);border-radius:22%;background:#a93020}
+#tray .die{width:var(--d);height:var(--d);font-size:calc(var(--d)*.6)}
+#how{margin:0;min-height:80px}
+#msg{min-height:22px;font-size:14px;margin:6px 0;text-align:center}
+#acts{display:flex;gap:8px}
+#go{flex:1;height:52px;border-radius:12px;background:var(--sun);color:var(--ink);font:700 22px/1 var(--slab);box-shadow:inset 0 -4px 0 #d99f16}
+#go:active{transform:translateY(2px)}
+.alt{height:52px;padding:0 16px;border-radius:12px;background:var(--deep);font-weight:600}
+#res{display:flex;gap:14px;align-items:center;margin-bottom:10px}
+#pts{font:700 52px/1 var(--slab)}
+#words{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+#words>*{padding:0 12px;min-height:36px;line-height:36px;border-radius:8px;font:700 16px/36px var(--slab);background:var(--ivory);color:var(--ink)}
+#words .bad{background:var(--deep);color:var(--ivory);min-height:44px;line-height:44px}
+/* Phone on its side: board left, everything else right */
+@media (orientation:landscape) and (max-height:500px){
+:root{--c:clamp(24px,calc((100dvh - 12px - var(--b))/11),40px);--d:min(44px,calc((100vw - var(--c)*11 - 60px - var(--l) - var(--rt))/5 - 4px))}
+main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px + var(--l));display:grid;grid-template:auto auto 1fr/auto minmax(0,1fr);column-gap:20px}
+#board{grid-area:1/1/4/2}#low{padding-top:4px}
+#tray{grid-template-columns:repeat(5,1fr)}
+}
+#words .bad u{font:14px system-ui}#words .bad s{margin-right:8px}
+</style>
+<section id="low">
+<p id="how">Roll 15 letter dice and you get one minute. Tap letters to spell your first word, then drag the rest to build words across and down.</p>
+<div id="end" hidden aria-live="polite"><div id="res"><div id="pts"></div><div id="sum"></div></div><div id="words"></div></div>
+<div id="tray" hidden></div>
+<div id="msg"></div>
+<div id="acts"><button id="clr" class="alt" hidden>Clear</button><button id="go">Roll</button><button id="new" class="alt" hidden>New game</button></div>
+</section>
+</main>
+<style>
+#pick{border:0;border-radius:16px;background:var(--ivory);color:var(--ink);padding:16px;width:min(360px,94vw)}
+#pick::backdrop{background:#3b0d05b0}
+#pick b{font:700 20px/1.2 var(--slab)}
+#abc{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:12px 0}
+#abc button{height:46px;border-radius:9px;background:var(--sun);font:700 22px/1 var(--slab)}
+#back{height:44px;width:100%;border-radius:9px;background:#ead9b5;font-weight:600}
+</style>
+<dialog id="pick" aria-label="Choose a letter for the wild die"><b>Wild die: pick a letter</b><div id="abc"></div><button id="back">Back to tray</button></dialog>
+<script id="dict" type="text/plain">@@DICT@@</script>
+<script>
+{
+// ---- settings: easy to change ----
+const N = 11, SECONDS = 60, PER_WORD = 2, PER_UNUSED = -1;
+const DICE = ['AAEEOI','AEIOUE','AEEIOY','AAIOUE','EENRST','AINRST','LNRSTO','DLNRTS',
+              'DGHLTE','BCMPDG','BFHPWY','CKMVLR','HTNSCP','JQXZKV','*ENRST'];
+
+const $ = i => document.getElementById(i), app = $('app'), board = $('board'), tray = $('tray');
+
+// Dictionary is front-coded: capital = letters shared with the previous word (A=0), then the rest.
+const dict = new Set();
+{ let p = ''; for (const m of $('dict').textContent.matchAll(/([A-Z])([a-z]*)/g)) dict.add(p = p.slice(0, m[1].charCodeAt(0) - 65) + m[2]); }
+
+const KEY = 'words-fighting-v1';
+let save = { rounds: [], best: null };
+try { save = Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
+
+let phase = 'idle', dice = [], free = false, sel = null, until = 0, drag = null, ok = new Set(), used = new Set(), picking = null, tick = 0;
+
+const demo = [['W',4,3],['O',4,4],['R',4,5],['D',4,6],['S',4,7],['O',5,5],['L',6,5],['L',7,5]].map(([f,r,c], id) => ({ id, f, r, c, as: '' }));
+const face = d => d.f === '*' ? (d.as || '★') : d.f;
+const on = () => dice.filter(d => d.r != null);
+const at = (r, c) => dice.find(d => d.r === r && d.c === c);
+const home = d => { d.r = d.c = null; d.as = ''; };
+const cls = d => 'die' + (d.f === '*' ? ' wild' : '') + (sel === d ? ' sel' : '') + (phase === 'end' && !used.has(d) ? ' off' : '');
+const btn = (d, st = '') => `<button class="${cls(d)}" data-id="${d.id}" style="${st}" aria-label="${d.f === '*' ? 'Wild ' + d.as : d.f}">${face(d)}</button>`;
+
+function draw() {
+  board.innerHTML = '<div id="hot" hidden></div>' + (phase === 'idle' ? demo : on()).map(d =>
+    btn(d, `left:calc(var(--c)*${d.c} + 1.5px);top:calc(var(--c)*${d.r} + 1.5px)`)).join('');
+  tray.innerHTML = dice.map(d => d.r == null ? btn(d) : '<span></span>').join('');
+  $('how').hidden = phase !== 'idle';
+  tray.hidden = phase !== 'play' && phase !== 'roll';
+  $('end').hidden = phase !== 'end';
+  $('clr').hidden = phase !== 'play';
+  $('new').hidden = phase === 'play' || phase === 'roll' || !save.rounds.length;
+  $('go').textContent = phase === 'play' ? 'Finish' : phase === 'end' ? 'Roll again' : 'Roll';
+  $('go').disabled = phase === 'roll';
+  const t = save.rounds.reduce((a, b) => a + b, 0), n = save.rounds.length;
+  $('tot').textContent = n ? `Total ${t} in ${n} round${n > 1 ? 's' : ''}. Best round ${save.best}` : '';
+  $('msg').textContent = phase !== 'play' ? '' : sel ? 'Tap a square to place it' : !on().length ? 'Tap letters to spell your first word' : 'Drag letters to add words. Tap one to take it back';
+}
+
+// While only the first word exists, keep it as one centered row.
+function line(list) {
+  const s = Math.floor((N - list.length) / 2);
+  list.forEach((d, i) => { d.r = 5; d.c = s + i; });
+}
+const row = () => on().sort((a, b) => a.c - b.c);
+
+// Nudge the whole layout away from an edge so there is room to keep building.
+function nudge() {
+  for (const k of ['r', 'c']) {
+    const v = on().map(d => d[k]), lo = Math.min(...v), hi = Math.max(...v);
+    const s = lo === 0 && hi <= N - 3 ? 1 : hi === N - 1 && lo >= 2 ? -1 : 0;
+    if (s) on().forEach(d => d[k] += s);
+  }
+}
+
+function ask(d) { picking = d; $('pick').showModal(); }
+function place(d, r, c) {
+  const o = at(r, c), fresh = d.r == null;
+  if (o && o !== d) { if (fresh) home(o); else { o.r = d.r; o.c = d.c; } }
+  d.r = r; d.c = c; free = true; sel = null;
+  nudge(); draw();
+  if (d.f === '*' && !d.as) ask(d);
+}
+function takeBack(d) {
+  home(d); sel = null;
+  if (!on().length) free = false; else if (!free) line(row());
+  draw();
+}
+function tap(d) {
+  if (d.r != null) {
+    if (sel && sel !== d) return place(sel, d.r, d.c);
+    return d.f === '*' ? ask(d) : takeBack(d);
+  }
+  if (free) { sel = sel === d ? null : d; return draw(); }
+  const w = row();
+  if (w.length >= N) return;
+  line([...w, d]); draw();
+  if (d.f === '*') ask(d);
+}
+
+$('abc').innerHTML = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(l => `<button>${l}</button>`).join('');
+$('abc').onclick = e => { const b = e.target.closest('button'); if (b && picking) { picking.as = b.textContent; picking = null; $('pick').close(); draw(); } };
+$('back').onclick = () => { const d = picking; picking = null; $('pick').close(); if (d) takeBack(d); };
+$('pick').addEventListener('cancel', () => { const d = picking; picking = null; if (d && !d.as) takeBack(d); });
+
+// ---- dragging ----
+const cell = (x, y) => {
+  const b = board.getBoundingClientRect(), s = b.width / N, c = Math.floor((x - b.left) / s), r = Math.floor((y - b.top) / s);
+  return r >= 0 && c >= 0 && r < N && c < N ? [r, c] : null;
+};
+function endDrag() { drag?.g?.remove(); drag = null; }
+addEventListener('pointerdown', e => {
+  if (phase !== 'play' || drag || !e.isPrimary || e.button) return;
+  const el = e.target.closest?.('.die');
+  if (el) drag = { d: dice[+el.dataset.id], el, x: e.clientX, y: e.clientY, up: e.pointerType === 'touch' ? 34 : 0, id: e.pointerId };
+  else if (sel && board.contains(e.target)) { const p = cell(e.clientX, e.clientY); if (p) place(sel, ...p); }
+});
+addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.g) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return;
+    drag.g = drag.el.cloneNode(true); drag.g.id = 'ghost'; drag.g.removeAttribute('style'); document.body.append(drag.g); drag.el.classList.add('lift');
+  }
+  const x = e.clientX, y = e.clientY - drag.up, h = drag.g.offsetWidth / 2, p = drag.to = cell(x, y), hot = $('hot');
+  drag.g.style.transform = `translate(${x - h}px,${y - h}px)`;
+  hot.hidden = !p;
+  if (p) hot.style.cssText = `left:calc(var(--c)*${p[1]});top:calc(var(--c)*${p[0]})`;
+});
+addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const { d, g, to } = drag; endDrag();
+  if (!g) tap(d); else if (to) place(d, ...to); else if (d.r != null) takeBack(d); else draw();
+});
+addEventListener('pointercancel', () => { if (drag) { endDrag(); draw(); } });
+app.addEventListener('click', e => { const el = e.target.closest('.die'); if (el && e.detail === 0 && phase === 'play') tap(dice[+el.dataset.id]); });
+
+// ---- scoring ----
+function group() { // largest connected set of dice
+  const left = new Set(on()); let best = [];
+  while (left.size) {
+    const q = [left.values().next().value]; left.delete(q[0]);
+    for (const d of q) for (const [a, b] of [[0,1],[1,0],[0,-1],[-1,0]]) { const n = at(d.r + a, d.c + b); if (left.delete(n)) q.push(n); }
+    if (q.length > best.length) best = q;
+  }
+  return best;
+}
+function score() {
+  const g = new Set(group()), words = [];
+  used = new Set();
+  for (const d of g) for (const [a, b] of [[0,1],[1,0]]) {
+    if (at(d.r - a, d.c - b)) continue;
+    const run = [d]; let n; while (n = at(d.r + a * run.length, d.c + b * run.length)) run.push(n);
+    if (run.length < 2) continue;
+    const w = run.map(face).join(''), good = dict.has(w.toLowerCase()) || ok.has(w);
+    words.push({ w, good }); if (good) run.forEach(x => used.add(x));
+  }
+  const good = words.filter(x => x.good).length, un = dice.length - used.size;
+  return { words, good, un, pts: good * PER_WORD + un * PER_UNUSED };
+}
+function show() {
+  const s = score(), pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  save.rounds[save.rounds.length - 1] = s.pts;
+  save.best = Math.max(prevBest ?? -99, s.pts); store();
+  $('pts').textContent = s.pts;
+  $('sum').textContent = `${pl(s.good, 'word')} (+${s.good * PER_WORD}), ${s.un ? `${s.un} unused ${s.un === 1 ? 'die' : 'dice'} (−${s.un})` : 'every die used'}`;
+  $('words').innerHTML = s.words.map(x => x.good ? `<span>${x.w}</span>` : `<button class="bad" data-w="${x.w}"><s>${x.w}</s><u>Allow</u></button>`).join('');
+  draw();
+}
+$('words').onclick = e => { const b = e.target.closest('.bad'); if (b) { ok.add(b.dataset.w); show(); } };
+
+// ---- round ----
+let prevBest = null;
+function clock(ms) {
+  $('clock').textContent = Math.ceil(ms / 1000);
+  $('bar').firstChild.style.transform = `scaleX(${ms / 1000 / SECONDS})`;
+  app.classList.toggle('low', phase === 'play' && ms <= 10000);
+}
+function finish() {
+  clearInterval(tick); endDrag(); sel = null; phase = 'end';
+  if (picking) { const d = picking; picking = null; home(d); }
+  if ($('pick').open) $('pick').close();
+  prevBest = save.best; save.rounds.push(0); app.classList.remove('low');
+  show();
+}
+function roll() {
+  dice = DICE.map(f => ({ f: f[Math.random() * 6 | 0], r: null, c: null, as: '' }));
+  for (let i = dice.length - 1; i; i--) { const j = Math.random() * (i + 1) | 0; [dice[i], dice[j]] = [dice[j], dice[i]]; }
+  dice.forEach((d, i) => d.id = i);
+  free = false; sel = null; ok = new Set(); phase = 'roll'; clock(SECONDS * 1000); draw();
+  app.classList.add('rolling');
+  setTimeout(() => {
+    app.classList.remove('rolling'); phase = 'play'; until = Date.now() + SECONDS * 1000; draw();
+    tick = setInterval(() => { const ms = Math.max(0, until - Date.now()); clock(ms); if (!ms) finish(); }, 100);
+  }, 520);
+}
+$('go').onclick = () => phase === 'play' ? finish() : phase !== 'roll' && roll();
+$('clr').onclick = () => { dice.forEach(home); free = false; sel = null; draw(); };
+$('new').onclick = () => { save.rounds = []; store(); phase = 'idle'; dice = []; clock(SECONDS * 1000); draw(); };
+draw();
+}
+</script>
+<!--SW-->
+</body></html>
