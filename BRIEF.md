@@ -39,7 +39,7 @@ Decisions made while building, because the review did not cover them:
 - A die counts as used only if it is part of at least one valid word.
 - An invalid word scores 0. The player can tap "Allow" to accept a word the dictionary lacks.
 - The same word made twice scores twice.
-- The timer keeps running if the app goes to the background.
+- The round pauses if the app goes to the background. This can be turned off in Settings.
 
 The physical game also has an advanced mode. Its rules are unknown, so it is not built.
 
@@ -52,6 +52,12 @@ The physical game also has an advanced mode. Its rules are unknown, so it is not
 5. Placing a wild opens an A to Z picker. Tapping a placed wild reopens it.
 6. If the layout reaches an edge and there is room on the other side, everything shifts by one square.
 7. At zero, or on **Finish**, the board locks and shows the words, unused dice and score. Running total and best round are saved on the device.
+
+## Added after the first version
+
+- **Pause** stops the clock and hides the letters. The paused round is saved, so it survives the app closing.
+- **Shuffle** reorders the letters still in the tray.
+- **Settings:** timer (30 seconds to 3 minutes, or no limit), letter order (mixed or vowels first), sound, two-letter words, pause on leaving, how to play, and reset scores. Best round is kept separately for each timer.
 
 ## Files
 
@@ -70,11 +76,11 @@ To change the app: edit `src/index.src.html`, run `python3 build.py`, change the
 ## Technical notes
 
 - Plain HTML, CSS and JavaScript. No framework, packages or network calls.
-- The game settings are at the top of the script: `N` (board size, 11), `SECONDS`, `PER_LETTER`, `PER_UNUSED` and `DICE`.
+- The game settings are at the top of the script: `N` (board size, 11), `PER_LETTER`, `PER_UNUSED` and `DICE`.
 - The dictionary holds about 220,000 words of 2 to 11 letters, compressed by front coding and unpacked into a `Set` on load.
 - Colors are CSS variables at the top of the stylesheet: `--red` background, `--deep` board, `--line` grid, `--ivory` dice, `--ink` letters, `--sun` accent. If the background changes, also change `theme-color`, the manifest colors and the icons.
 - Dragging uses pointer events, not HTML drag and drop, which is unreliable on iOS.
-- Scores are in `localStorage` under `words-fighting-v1`. They are per device.
+- Scores are in `localStorage` under `words-fighting-v1`, settings under `words-fighting-settings`, and a paused round under `words-fighting-paused`. They are per device.
 
 ## iPhone behavior to keep
 

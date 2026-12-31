@@ -19,7 +19,11 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 header{display:flex;align-items:center;justify-content:space-between;height:54px}
 h1{font:700 24px/1.05 var(--slab);margin:0}
-#tot{font-size:14px}
+#tot{font-size:14px;white-space:nowrap}
+#top{display:flex;align-items:center;gap:6px}
+.ico{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:var(--deep)}
+.ico svg{width:22px;height:22px}
+@media (max-width:350px){h1{font-size:20px}}
 #clock{font:700 38px/1 var(--slab);font-variant-numeric:tabular-nums;min-width:52px;text-align:right}
 #bar{height:8px;background:var(--deep);border-radius:4px;overflow:hidden;margin-bottom:8px}
 #bar i{display:block;height:100%;width:100%;background:var(--sun);transform-origin:left}
@@ -30,15 +34,20 @@ h1{font:700 24px/1.05 var(--slab);margin:0}
 .die{display:grid;place-items:center;width:calc(var(--c) - 3px);height:calc(var(--c) - 3px);border-radius:22%;background:var(--ivory);color:var(--ink);font:700 calc(var(--c)*.6)/1 var(--slab);box-shadow:inset 0 -3px 0 #e2cfa6,0 2px 3px #0005;touch-action:none}
 #board .die{position:absolute}
 .wild{background:var(--sun);box-shadow:inset 0 -3px 0 #d99f16,0 2px 3px #0005}
+.vow{color:#b3301a}
 .sel{outline:3px solid var(--sun);outline-offset:1px}
 .lift{opacity:.25}
 .off{background:#c9a08f;color:#5b2a1e;box-shadow:none}
 #ghost{position:fixed;left:0;top:0;z-index:5;pointer-events:none;width:calc(var(--c) + 6px);height:calc(var(--c) + 6px);box-shadow:inset 0 -3px 0 #e2cfa6,0 10px 16px #0007}
 .rolling .die{animation:r .5s ease-out}
+#tray.mix .die{animation:m .28s ease-out}
+@keyframes m{0%{transform:scale(.6) rotate(-25deg)}}
+#paused{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:var(--deep);padding:20px}
+#paused b{font:700 34px/1.2 var(--slab)}
 @keyframes r{0%{transform:translateY(-26px) rotate(-200deg)}70%{transform:translateY(4px) rotate(12deg)}}
 </style></head><body>
 <main id="app">
-<header><div><h1>Words Fighting</h1><div id="tot"></div></div><div id="clock" role="timer">60</div></header>
+<header><div><h1>Words Fighting</h1><div id="tot"></div></div><div id="top"><button id="pause" class="ico" aria-label="Pause" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button><button id="gear" class="ico" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 7h8M19 7h2M3 17h2M13 17h8"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></button><div id="clock" role="timer">60</div></div></header>
 <div id="bar"><i></i></div>
 <div id="board" aria-label="Board"></div>
 <style>
@@ -48,10 +57,10 @@ h1{font:700 24px/1.05 var(--slab);margin:0}
 #tray .die{width:var(--d);height:var(--d);font-size:calc(var(--d)*.6)}
 #how{margin:0;min-height:80px}
 #msg{min-height:22px;font-size:14px;margin:6px 0;text-align:center}
-#acts{display:flex;gap:8px}
-#go{flex:1;height:52px;border-radius:12px;background:var(--sun);color:var(--ink);font:700 22px/1 var(--slab);box-shadow:inset 0 -4px 0 #d99f16}
+#acts{display:flex;flex-wrap:wrap;gap:8px}
+#go{flex:1 1 110px;height:52px;border-radius:12px;background:var(--sun);color:var(--ink);font:700 22px/1 var(--slab);box-shadow:inset 0 -4px 0 #d99f16}
 #go:active{transform:translateY(2px)}
-.alt{height:52px;padding:0 16px;border-radius:12px;background:var(--deep);font-weight:600}
+.alt{height:52px;padding:0 14px;border-radius:12px;background:var(--deep);font-weight:600}
 #res{display:flex;gap:14px;align-items:center;margin-bottom:10px}
 #pts{font:700 52px/1 var(--slab)}
 #words{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -65,14 +74,15 @@ main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px +
 #board{grid-area:1/1/4/2}#low{padding-top:4px}
 #tray{grid-template-columns:repeat(5,1fr)}
 }
+@media (orientation:landscape) and (max-width:600px){h1{font-size:17px}#clock{font-size:30px}.alt{padding:0 8px;font-size:14px}#go{flex-basis:60px;font-size:17px}}
 #words .bad u{font:14px system-ui}#words .bad s{margin-right:8px}
 </style>
 <section id="low">
-<p id="how">Roll 15 letter dice and you get one minute. Tap letters to spell your first word, then drag the rest to build words across and down.</p>
+<p id="how">Roll 15 letter dice and beat the clock. Tap letters to spell your first word, then drag the rest to build words across and down.</p>
 <div id="end" hidden aria-live="polite"><div id="res"><div id="pts"></div><div id="sum"></div></div><div id="words"></div></div>
 <div id="tray" hidden></div>
 <div id="msg"></div>
-<div id="acts"><button id="clr" class="alt" hidden>Clear</button><button id="go">Roll</button><button id="new" class="alt" hidden>New game</button></div>
+<div id="acts"><button id="clr" class="alt" hidden>Clear</button><button id="mix" class="alt" hidden>Shuffle</button><button id="go">Roll</button><button id="new" class="alt" hidden>New game</button></div>
 </section>
 </main>
 <style>
@@ -84,11 +94,55 @@ main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px +
 #back{height:44px;width:100%;border-radius:9px;background:#ead9b5;font-weight:600}
 </style>
 <dialog id="pick" aria-label="Choose a letter for the wild die"><b>Wild die: pick a letter</b><div id="abc"></div><button id="back">Back to tray</button></dialog>
+<style>
+#set{border:0;margin:0;padding:0;width:100vw;max-width:none;height:100dvh;max-height:none;background:var(--red);color:var(--ivory);overflow-y:auto;overscroll-behavior:contain}
+#set form{max-width:480px;margin:auto;padding:calc(8px + var(--t)) calc(16px + var(--rt)) calc(24px + var(--b)) calc(16px + var(--l))}
+#set header{position:sticky;top:0;background:var(--red);z-index:1}
+#set h2{font:700 24px/1.05 var(--slab);margin:0}
+#done{height:44px;padding:0 20px;border-radius:12px;background:var(--sun);color:var(--ink);font-weight:700}
+#set fieldset{border:0;margin:14px 0 0;padding:0}
+#set legend{font:700 18px/1.3 var(--slab);padding:0;margin-bottom:8px}
+#set small{display:block;font-size:14px;margin-top:6px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg.two{grid-template-columns:1fr 1fr}
+.seg label{position:relative;display:grid;place-items:center;height:46px;border-radius:10px;background:var(--deep);font-weight:600;cursor:pointer}
+.seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.seg label:has(:checked){background:var(--sun);color:var(--ink)}
+.seg label:has(:focus-visible),.sw input:focus-visible{outline:3px solid var(--ivory);outline-offset:2px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;border-top:1px solid var(--line);cursor:pointer}
+.sw small{margin:0!important}
+.sw input{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:32px;margin:0;border-radius:16px;background:var(--deep);position:relative;cursor:pointer}
+.sw input::before{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:var(--ivory);transition:transform .15s}
+.sw input:checked{background:var(--sun)}
+.sw input:checked::before{transform:translateX(20px);background:var(--ink)}
+#set ul{margin:0;padding-left:20px}#set li{margin-bottom:6px}
+#wipe{width:100%;margin-top:18px}
+</style>
+<dialog id="set" aria-label="Settings"><form method="dialog">
+<header><h2>Settings</h2><button id="done">Done</button></header>
+<fieldset><legend>Timer</legend><div class="seg">
+<label><input type="radio" name="secs" value="30">30 sec</label><label><input type="radio" name="secs" value="60">1 min</label><label><input type="radio" name="secs" value="90">1½ min</label>
+<label><input type="radio" name="secs" value="120">2 min</label><label><input type="radio" name="secs" value="180">3 min</label><label><input type="radio" name="secs" value="0">No limit</label></div>
+<small id="later">Each timer keeps its own best round.</small></fieldset>
+<fieldset><legend>Letter order</legend><div class="seg two">
+<label><input type="radio" name="sort" value="mixed">Mixed</label><label><input type="radio" name="sort" value="vowels">Vowels first</label></div>
+<small>Vowels first groups A, E, I, O, U in red, then consonants, then the wild.</small></fieldset>
+<fieldset><legend>Game</legend>
+<label class="sw"><span>Sound effects</span><input type="checkbox" role="switch" name="sound"></label>
+<label class="sw"><span>Two-letter words count<small>Applies from your next roll</small></span><input type="checkbox" role="switch" name="two"></label>
+<label class="sw"><span>Pause when I leave the app</span><input type="checkbox" role="switch" name="auto"></label></fieldset>
+<fieldset><legend>How to play</legend><ul>
+<li>Tap letters to spell your first word, then drag letters to build words across and down.</li>
+<li>Each letter in a valid word is +2. A letter in two words counts twice.</li>
+<li>Each unused letter is −1. Only your largest connected group counts.</li>
+<li>The yellow ★ die can be any letter.</li></ul></fieldset>
+<button type="button" id="wipe" class="alt">Reset all scores</button>
+</form></dialog>
 <script id="dict" type="text/plain">@@DICT@@</script>
 <script>
 {
 // ---- settings: easy to change ----
-const N = 11, SECONDS = 60, PER_LETTER = 2, PER_UNUSED = -1;
+const N = 11, PER_LETTER = 2, PER_UNUSED = -1;
 const DICE = ['AAEEOI','AEIOUE','AEEIOY','AAIOUE','EENRST','AINRST','LNRSTO','DLNRTS',
               'DGHLTE','BCMPDG','BFHPWY','CKMVLR','HTNSCP','JQXZKV','*ENRST'];
 
@@ -99,9 +153,31 @@ const dict = new Set();
 { let p = ''; for (const m of $('dict').textContent.matchAll(/([A-Z])([a-z]*)/g)) dict.add(p = p.slice(0, m[1].charCodeAt(0) - 65) + m[2]); }
 
 const KEY = 'words-fighting-v1';
-let save = { rounds: [], best: null };
+let save = { rounds: [], bests: {} };
 try { save = Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
+if (save.best != null) { save.bests = { 60: save.best }; delete save.best; } // scores from before timers could change
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
+
+// Player settings. secs 0 means no time limit.
+const SKEY = 'words-fighting-settings', PKEY = 'words-fighting-paused';
+let set = { secs: 60, sort: 'mixed', sound: true, two: true, auto: true };
+try { set = Object.assign(set, JSON.parse(localStorage.getItem(SKEY)) || {}); } catch {}
+let round = { secs: set.secs, two: set.two }, order = [], left = 0, lastBeep = 0; // round: settings locked in at roll
+
+// ---- sound ----
+let ac;
+function beep(f, len = .06, at = 0, type = 'triangle', vol = .15) {
+  if (!set.sound) return;
+  try {
+    if (!ac) { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; ac = new (window.AudioContext || webkitAudioContext)(); }
+    if (ac.state !== 'running') ac.resume().catch(() => {});
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
+    o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
+  } catch {}
+}
+const click = () => beep(420, .05);
+const rattle = n => { for (let i = 0; i < n; i++) beep(180 + Math.random() * 260, .05, i * .05); };
 
 let phase = 'idle', dice = [], free = false, sel = null, until = 0, drag = null, ok = new Set(), used = new Set(), picking = null, tick = 0;
 
@@ -110,22 +186,23 @@ const face = d => d.f === '*' ? (d.as || '★') : d.f;
 const on = () => dice.filter(d => d.r != null);
 const at = (r, c) => dice.find(d => d.r === r && d.c === c);
 const home = d => { d.r = d.c = null; d.as = ''; };
-const cls = d => 'die' + (d.f === '*' ? ' wild' : '') + (sel === d ? ' sel' : '') + (phase === 'end' && !used.has(d) ? ' off' : '');
+const cls = d => 'die' + (d.f === '*' ? ' wild' : set.sort === 'vowels' && 'AEIOU'.includes(d.f) ? ' vow' : '') + (sel === d ? ' sel' : '') + (phase === 'end' && !used.has(d) ? ' off' : '');
 const btn = (d, st = '') => `<button class="${cls(d)}" data-id="${d.id}" style="${st}" aria-label="${d.f === '*' ? 'Wild ' + d.as : d.f}">${face(d)}</button>`;
 
 function draw() {
-  board.innerHTML = '<div id="hot" hidden></div>' + (phase === 'idle' ? demo : on()).map(d =>
-    btn(d, `left:calc(var(--c)*${d.c} + 1.5px);top:calc(var(--c)*${d.r} + 1.5px)`)).join('');
-  tray.innerHTML = dice.map(d => d.r == null ? btn(d) : '<span></span>').join('');
+  board.innerHTML = '<div id="hot" hidden></div>' + (phase === 'idle' ? demo : phase === 'pause' ? [] : on()).map(d =>
+    btn(d, `left:calc(var(--c)*${d.c} + 1.5px);top:calc(var(--c)*${d.r} + 1.5px)`)).join('') + (phase === 'pause' ? '<div id="paused"><b>Paused</b><span>Your letters are hidden until you resume.</span></div>' : '');
+  tray.innerHTML = order.map(i => dice[i]).map(d => d.r == null && phase !== 'pause' ? btn(d) : '<span></span>').join('');
   $('how').hidden = phase !== 'idle';
-  tray.hidden = phase !== 'play' && phase !== 'roll';
+  tray.hidden = phase === 'idle' || phase === 'end';
   $('end').hidden = phase !== 'end';
-  $('clr').hidden = phase !== 'play';
-  $('new').hidden = phase === 'play' || phase === 'roll' || !save.rounds.length;
-  $('go').textContent = phase === 'play' ? 'Finish' : phase === 'end' ? 'Roll again' : 'Roll';
+  $('clr').hidden = $('mix').hidden = $('pause').hidden = phase !== 'play';
+  $('gear').hidden = phase === 'play' || phase === 'roll';
+  $('new').hidden = phase !== 'idle' && phase !== 'end' || !save.rounds.length;
+  $('go').textContent = phase === 'play' ? 'Finish' : phase === 'pause' ? 'Resume' : phase === 'end' ? 'Roll again' : 'Roll';
   $('go').disabled = phase === 'roll';
-  const t = save.rounds.reduce((a, b) => a + b, 0), n = save.rounds.length;
-  $('tot').textContent = n ? `Total ${t} in ${n} round${n > 1 ? 's' : ''}. Best round ${save.best}` : '';
+  const t = save.rounds.reduce((a, b) => a + b, 0), n = save.rounds.length, best = save.bests[phase === 'idle' ? set.secs : round.secs];
+  $('tot').textContent = [n && `Total ${t}`, best != null && `Best ${best}`].filter(Boolean).join(' · ');
   $('msg').textContent = phase !== 'play' ? '' : sel ? 'Tap a square to place it' : !on().length ? 'Tap letters to spell your first word' : 'Drag letters to add words. Tap one to take it back';
 }
 
@@ -145,12 +222,23 @@ function nudge() {
   }
 }
 
+// Deal the tray: loose letters first in random order. "Vowels first" keeps the groups and mixes inside them.
+function arrange() {
+  const kind = i => set.sort !== 'vowels' ? 0 : dice[i].f === '*' ? 2 : 'AEIOU'.includes(dice[i].f) ? 0 : 1;
+  const look = () => order.map(i => dice[i].r == null ? dice[i].f : '').join();
+  const was = look();
+  for (let n = 0; n < 9 && (!n || look() === was); n++) {
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [order[i], order[j]] = [order[j], order[i]]; }
+    order.sort((a, b) => kind(a) - kind(b) || (dice[a].r != null) - (dice[b].r != null));
+  }
+}
+
 function ask(d) { picking = d; $('pick').showModal(); }
 function place(d, r, c) {
   const o = at(r, c), fresh = d.r == null;
   if (o && o !== d) { if (fresh) home(o); else { o.r = d.r; o.c = d.c; } }
   d.r = r; d.c = c; free = true; sel = null;
-  nudge(); draw();
+  nudge(); draw(); click();
   if (d.f === '*' && !d.as) ask(d);
 }
 function takeBack(d) {
@@ -166,7 +254,7 @@ function tap(d) {
   if (free) { sel = sel === d ? null : d; return draw(); }
   const w = row();
   if (w.length >= N) return;
-  line([...w, d]); draw();
+  line([...w, d]); draw(); click();
   if (d.f === '*') ask(d);
 }
 
@@ -223,8 +311,8 @@ function score() {
     if (at(d.r - a, d.c - b)) continue;
     const run = [d]; let n; while (n = at(d.r + a * run.length, d.c + b * run.length)) run.push(n);
     if (run.length < 2) continue;
-    const w = run.map(face).join(''), good = dict.has(w.toLowerCase()) || ok.has(w);
-    words.push({ w, good, pts: run.length * PER_LETTER }); if (good) run.forEach(x => used.add(x));
+    const w = run.map(face).join(''), short = run.length < 3 && !round.two, good = !short && (dict.has(w.toLowerCase()) || ok.has(w));
+    words.push({ w, good, short, pts: run.length * PER_LETTER }); if (good) run.forEach(x => used.add(x));
   }
   const good = words.filter(x => x.good), plus = good.reduce((a, x) => a + x.pts, 0), un = dice.length - used.size;
   return { words, good: good.length, plus, un, pts: plus + un * PER_UNUSED };
@@ -232,10 +320,10 @@ function score() {
 function show() {
   const s = score(), pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   save.rounds[save.rounds.length - 1] = s.pts;
-  save.best = Math.max(prevBest ?? -99, s.pts); store();
+  save.bests[round.secs] = Math.max(prevBest ?? -99, s.pts); store();
   $('pts').textContent = s.pts;
   $('sum').textContent = `${pl(s.good, 'word')} (+${s.plus}), ${s.un ? `${s.un} unused ${s.un === 1 ? 'die' : 'dice'} (−${s.un})` : 'every die used'}`;
-  $('words').innerHTML = s.words.map(x => x.good ? `<span>${x.w} <small>+${x.pts}</small></span>` : `<button class="bad" data-w="${x.w}"><s>${x.w}</s><u>Allow</u></button>`).join('');
+  $('words').innerHTML = s.words.map(x => x.good ? `<span>${x.w} <small>+${x.pts}</small></span>` : x.short ? `<span class="bad"><s>${x.w}</s>too short</span>` : `<button class="bad" data-w="${x.w}"><s>${x.w}</s><u>Allow</u></button>`).join('');
   draw();
 }
 $('words').onclick = e => { const b = e.target.closest('.bad'); if (b) { ok.add(b.dataset.w); show(); } };
@@ -243,32 +331,93 @@ $('words').onclick = e => { const b = e.target.closest('.bad'); if (b) { ok.add(
 // ---- round ----
 let prevBest = null;
 function clock(ms) {
-  $('clock').textContent = Math.ceil(ms / 1000);
-  $('bar').firstChild.style.transform = `scaleX(${ms / 1000 / SECONDS})`;
+  const secs = phase === 'idle' ? set.secs : round.secs, s = Math.ceil(ms / 1000);
+  $('clock').textContent = !secs ? '∞' : secs > 60 ? `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}` : s;
+  $('bar').firstChild.style.transform = `scaleX(${secs ? ms / 1000 / secs : 1})`;
   app.classList.toggle('low', phase === 'play' && ms <= 10000);
+  if (phase === 'play' && s <= 10 && s > 0 && s !== lastBeep) beep(880, .05, 0, 'square', .04);
+  lastBeep = s;
 }
 function finish() {
   clearInterval(tick); endDrag(); sel = null; phase = 'end';
   if (picking) { const d = picking; picking = null; home(d); }
   if ($('pick').open) $('pick').close();
-  prevBest = save.best; save.rounds.push(0); app.classList.remove('low');
+  prevBest = save.bests[round.secs]; save.rounds.push(0); app.classList.remove('low');
+  beep(523, .15); beep(392, .3, .15);
   show();
 }
 function roll() {
   dice = DICE.map(f => ({ f: f[Math.random() * 6 | 0], r: null, c: null, as: '' }));
-  for (let i = dice.length - 1; i; i--) { const j = Math.random() * (i + 1) | 0; [dice[i], dice[j]] = [dice[j], dice[i]]; }
   dice.forEach((d, i) => d.id = i);
-  free = false; sel = null; ok = new Set(); phase = 'roll'; clock(SECONDS * 1000); draw();
+  round = { secs: set.secs, two: set.two }; order = dice.map(d => d.id); arrange(); rattle(9);
+  free = false; sel = null; ok = new Set(); phase = 'roll'; clock(round.secs * 1000); draw();
   app.classList.add('rolling');
   setTimeout(() => {
-    app.classList.remove('rolling'); phase = 'play'; until = Date.now() + SECONDS * 1000; draw();
-    tick = setInterval(() => { const ms = Math.max(0, until - Date.now()); clock(ms); if (!ms) finish(); }, 100);
+    app.classList.remove('rolling'); left = round.secs ? round.secs * 1000 : Infinity; resume();
+    if (document.hidden && set.auto) pause();
   }, 520);
 }
-$('go').onclick = () => phase === 'play' ? finish() : phase !== 'roll' && roll();
+function resume() {
+  try { localStorage.removeItem(PKEY); } catch {}
+  phase = 'play'; until = Date.now() + left; clock(left); draw();
+  clearInterval(tick);
+  tick = setInterval(() => { const ms = Math.max(0, until - Date.now()); clock(ms); if (!ms) finish(); }, 100);
+}
+// Pausing hides the letters and saves the round, so it survives the phone closing the app.
+function pause() {
+  if (phase !== 'play') return;
+  left = until - Date.now();
+  if (left <= 0) return finish();
+  clearInterval(tick); endDrag(); sel = null;
+  if (picking) { const d = picking; picking = null; if (!d.as) takeBack(d); }
+  if ($('pick').open) $('pick').close();
+  phase = 'pause'; app.classList.remove('low'); draw(); stash();
+}
+function stash() {
+  try { localStorage.setItem(PKEY, JSON.stringify({ dice, order, free, round, left: round.secs ? left : 0 })); } catch {}
+}
+$('pause').onclick = pause;
+document.addEventListener('visibilitychange', () => { if (document.hidden && set.auto) pause(); });
+$('mix').onclick = () => {
+  sel = null; arrange(); draw(); rattle(4);
+  tray.classList.remove('mix'); void tray.offsetWidth; tray.classList.add('mix');
+};
+tray.addEventListener('animationend', () => tray.classList.remove('mix'));
+$('go').onclick = () => phase === 'play' ? finish() : phase === 'pause' ? resume() : phase !== 'roll' && roll();
 $('clr').onclick = () => { dice.forEach(home); free = false; sel = null; draw(); };
-$('new').onclick = () => { save.rounds = []; store(); phase = 'idle'; dice = []; clock(SECONDS * 1000); draw(); };
-draw();
+function idle() { phase = 'idle'; dice = []; order = []; clock(set.secs * 1000); draw(); }
+$('new').onclick = () => { save.rounds = []; store(); idle(); };
+
+// ---- settings page ----
+const form = $('set').querySelector('form');
+let sure = false;
+const wipe = (yes, text) => { sure = yes; $('wipe').textContent = text; };
+$('gear').onclick = () => {
+  form.secs.value = set.secs; form.sort.value = set.sort;
+  for (const k of ['sound', 'two', 'auto']) form[k].checked = set[k];
+  $('later').textContent = 'Each timer keeps its own best round.' + (phase === 'pause' ? ' A new time starts with your next roll.' : '');
+  wipe(false, 'Reset all scores');
+  $('set').showModal(); $('set').scrollTop = 0;
+};
+form.onchange = e => {
+  set = { secs: +form.secs.value, sort: form.sort.value, sound: form.sound.checked, two: form.two.checked, auto: form.auto.checked };
+  try { localStorage.setItem(SKEY, JSON.stringify(set)); } catch {}
+  if (e.target.name === 'sort') { arrange(); if (phase === 'pause') stash(); }
+  if (e.target.name === 'sound') click();
+  if (phase === 'idle') clock(set.secs * 1000);
+  draw();
+};
+$('wipe').onclick = () => {
+  if (!sure) return wipe(true, 'Tap again to erase your total and bests');
+  save = { rounds: [], bests: {} }; store(); wipe(false, 'Scores reset');
+  if (phase === 'end') idle(); else draw();
+};
+
+// Bring back a round that was paused when the app closed.
+let old = null;
+try { old = JSON.parse(localStorage.getItem(PKEY)); } catch {}
+if (old?.dice?.length) { ({ dice, order, free, round } = old); left = round.secs ? old.left : Infinity; phase = 'pause'; clock(left); draw(); }
+else idle();
 }
 </script>
 <!--SW-->
