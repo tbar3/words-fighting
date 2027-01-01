@@ -69,6 +69,7 @@ Decisions made while building:
 | `app/index.html` | Generated. Do not edit by hand. |
 | `app/sw.js` | Service worker, cache-first. This is what makes it work offline. |
 | `app/manifest.webmanifest`, `app/icon-*.png` | Home Screen install details. |
+| `app/share.png` | The picture shown when a link is sent in a message, 1200 x 630. Not in the offline cache. Its tags are in `build.py`, which also holds the site address. |
 | `src/index.src.html` | The source: all HTML, CSS and JavaScript. Edit this. |
 | `src/words.txt` | ENABLE word list (public domain), made for word games. Not an official tournament list: those are copyrighted. |
 | `src/extra-words.txt` | Newer words added by hand. Add your own here. |
