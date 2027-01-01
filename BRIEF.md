@@ -48,7 +48,7 @@ The physical game also has an advanced mode. Its rules are unknown, so it is not
 1. **Roll** throws the dice and starts the 60 seconds after a half-second animation. The button becomes **Finish**.
 2. While only the first word exists, tapping a die in the tray adds it to a centered row. Tapping a placed die sends it back and closes the gap.
 3. The first drag onto the board switches to free placement. From then on, tapping a tray die selects it and tapping a square places it, as an alternative to dragging.
-4. Dropping onto an occupied square swaps the two dice, or sends the old one back to the tray. Dropping off the board returns a die to the tray.
+4. Dropping near another die lands on the closest empty square. Holding over the middle of a die for 0.35 seconds shows a ring, and dropping then swaps the two dice, or sends the old one back to the tray. Dropping off the board returns a die to the tray.
 5. Placing a wild opens an A to Z picker. Tapping a placed wild reopens it.
 6. If the layout reaches an edge and there is room on the other side, everything shifts by one square.
 7. At zero, or on **Finish**, the board locks and shows the words, unused dice and score. Running total and best round are saved on the device.
