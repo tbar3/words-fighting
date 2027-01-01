@@ -47,7 +47,7 @@ Decisions made while building:
 4. Dropping near another die lands on the closest empty square. Holding over the middle of a die for 0.35 seconds puts a ring around the dragged die, and dropping then swaps the two dice, or sends the old one back to the tray. Dropping off the board returns a die to the tray.
 5. Placing a wild opens an A to Z picker. Tapping a placed wild reopens it.
 6. If the layout reaches an edge and there is room on the other side, everything shifts by one square.
-7. At zero, or on **Finish**, the board locks and shows the words, unused dice and score. Running total and best round are saved on the device.
+7. **Finish** asks "Finish this round?" first and hides the letters. Solo rounds pause while it asks. Online rounds keep running, because everyone shares the clock. At zero, or once confirmed, the board locks and shows the words, unused dice and score. Running total and best round are saved on the device.
 
 ## Added after the first version
 

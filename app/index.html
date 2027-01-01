@@ -130,14 +130,21 @@ main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px +
 </section>
 </main>
 <style>
-#pick{border:0;border-radius:16px;background:var(--ivory);color:var(--ink);padding:16px;width:min(360px,94vw)}
-#pick::backdrop{background:#000a}
-#pick b{font:700 20px/1.2 var(--slab)}
+#pick,#sure{border:0;border-radius:16px;background:var(--ivory);color:var(--ink);padding:16px;width:min(360px,94vw)}
+#pick::backdrop,#sure::backdrop{background:#000a}
+#pick b,#sure b{font:700 20px/1.2 var(--slab)}
 #abc{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:12px 0}
 #abc button{height:46px;border-radius:9px;background:var(--sun);color:var(--ink);font:700 22px/1 var(--slab)}
+#sure{text-align:center;padding:20px}
+#sure p{margin:6px 0 16px}
+#sure button{width:100%;height:52px;border-radius:12px;font-weight:700}
+#sno{background:var(--sun);margin-bottom:10px}
+#syes{background:#0002}
+.sure .die{visibility:hidden}
 #back{height:44px;width:100%;border-radius:9px;background:#0002;font-weight:600}
 </style>
 <dialog id="pick" aria-label="Choose a letter for the wild die"><b>Wild die: pick a letter</b><div id="abc"></div><button id="back">Back to tray</button></dialog>
+<dialog id="sure" aria-labelledby="sureq"><b id="sureq">Finish this round?</b><p id="suret"></p><button id="sno">Keep playing</button><button id="syes">Finish</button></dialog>
 <style>
 .page{border:0;margin:0;padding:0;width:100vw;max-width:none;height:100dvh;max-height:none;background:var(--bg);color:var(--text);overflow-y:auto;overscroll-behavior:contain}
 .page form{max-width:480px;margin:auto;padding:calc(8px + var(--t)) calc(16px + var(--rt)) calc(24px + var(--b)) calc(16px + var(--l))}
@@ -190,7 +197,7 @@ main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px +
 <li>The yellow ★ die can be any letter.</li></ul></fieldset>
 <button type="button" id="bring" class="alt" hidden>Bring in scores from the old address</button>
 <button type="button" id="wipe" class="alt">Reset scores and history</button>
-<small style="text-align:center">Version 16</small>
+<small style="text-align:center">Version 17</small>
 </form></dialog>
 <style>
 #hist .seg{margin-top:10px}
@@ -503,7 +510,8 @@ function clock(ms) {
   lastBeep = s;
 }
 function finish() {
-  clearInterval(tick); endDrag(); sel = null; phase = 'end'; app.classList.remove('veil');
+  clearInterval(tick); endDrag(); sel = null; phase = 'end'; app.classList.remove('veil', 'sure');
+  if ($('sure').open) $('sure').close();
   if (picking) { const d = picking; picking = null; if (!duel || !d.as) home(d); }
   if ($('pick').open) $('pick').close();
   app.classList.remove('low');
@@ -550,7 +558,22 @@ $('mix').onclick = () => {
   tray.classList.remove('mix'); void tray.offsetWidth; tray.classList.add('mix');
 };
 tray.addEventListener('animationend', () => tray.classList.remove('mix'));
-$('go').onclick = () => phase === 'play' ? finish() : phase === 'pause' ? resume() : phase !== 'roll' && phase !== 'count' && roll();
+// Finish asks first, so a stray tap can't end a round. Solo rounds pause while it asks. Online rounds can't, because the clock is shared.
+function askFinish() {
+  if (duel) { endDrag(); sel = null; draw(); } else { pause(); if (phase !== 'pause') return; }
+  app.classList.add('sure');
+  $('suret').textContent = duel ? 'The clock is still running.' : round.secs ? 'The clock is paused.' : 'Your round is paused.';
+  $('sure').showModal();
+}
+function answer(yes) {
+  app.classList.remove('sure'); $('sure').close();
+  if (!duel && phase === 'pause') resume();
+  if (yes && phase === 'play') finish();
+}
+$('sno').onclick = () => answer(false);
+$('syes').onclick = () => answer(true);
+$('sure').addEventListener('cancel', e => { e.preventDefault(); answer(false); });
+$('go').onclick = () => phase === 'play' ? askFinish() : phase === 'pause' ? resume() : phase !== 'roll' && phase !== 'count' && roll();
 $('clr').onclick = () => { dice.forEach(home); free = false; sel = null; draw(); };
 function idle() { phase = 'idle'; dice = []; order = []; clock(set.secs * 1000); draw(); }
 $('new').onclick = () => { save.rounds = []; store(); idle(); };
