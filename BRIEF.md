@@ -60,6 +60,7 @@ The physical game also has an advanced mode. Its rules are unknown, so it is not
 - **Live score** replaces the title during a round. It can be turned off in Settings.
 - **History** lists finished rounds by highest score or newest, each with its words and board, and can be filtered by timer. It keeps up to 1,000 rounds, dropping the lowest first. Rounds with an empty board are not saved.
 - **Looks:** six color schemes and five letter styles, chosen in Settings. The added fonts are in `app/fonts/` under open licenses.
+- **Head to head** (online only): players join a session by link or 6-character code with just a nickname. Anyone can start a round. Everyone gets the same letters after a shared countdown, with no pausing and no "Allow". The server deals the letters, checks every score, and hides results until the round closes. Boards are saved every 8 seconds, so a dropped phone still scores. Most wins leads, then most points. Sessions are deleted 30 days after last use. Solo data never leaves the phone. To limit abuse, the server keeps a scrambled form of a visitor's IP address for an hour.
 - **Settings:** timer (30 seconds to 3 minutes, or no limit), letter order (mixed or vowels first), sound, two-letter words, pause on leaving, how to play, and reset scores. Best round is kept separately for each timer.
 
 ## Files
@@ -73,13 +74,15 @@ The physical game also has an advanced mode. Its rules are unknown, so it is not
 | `src/index.src.html` | The source: all HTML, CSS and JavaScript. Edit this. |
 | `src/words.txt` | ENABLE word list (public domain), made for word games. Not an official Scrabble list: those are copyrighted. |
 | `src/extra-words.txt` | Newer words added by hand. Add your own here. |
+| `api/match.js` | The head to head server. |
+| `api/_dict.js` | Generated. Do not edit by hand. |
 | `build.py` | Puts the word lists into the source and writes `app/index.html`. |
 
 To change the app: edit `src/index.src.html`, change the version string `V` in `app/sw.js`, run `python3 build.py`, then redeploy. If `V` is not changed, installed phones keep the old version.
 
 ## Technical notes
 
-- Plain HTML, CSS and JavaScript. No framework, packages or network calls.
+- Plain HTML, CSS and JavaScript. No framework or packages. Only head to head uses the network, through `api/match.js`, which has its own copy of the dice and scoring: change both together.
 - The game settings are at the top of the script: `N` (board size, 11), `PER_LETTER`, `PER_UNUSED` and `DICE`.
 - The dictionary holds about 141,000 words of 2 to 11 letters, compressed by front coding and unpacked into a `Set` on load.
 - Color schemes are sets of CSS variables at the top of the stylesheet: `--bg` background, `--deep` board, `--line` grid, `--ivory` dice, `--ink` letters, `--sun` accent. The icon and launch screen always use the classic red.

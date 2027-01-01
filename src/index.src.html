@@ -61,6 +61,7 @@ h1{font:700 24px/1.05 var(--slab);margin:0}
 #tray.mix .die{animation:m .28s ease-out}
 @keyframes m{0%{transform:scale(.6) rotate(-25deg)}}
 #paused{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:var(--deep);padding:20px}
+#paused.count b{font-size:120px;line-height:1}
 #paused b{font:700 34px/1.2 var(--slab)}
 @keyframes r{0%{transform:translateY(-26px) rotate(-200deg)}70%{transform:translateY(4px) rotate(12deg)}}
 /* iOS draws white status bar text, so the light scheme needs a dark strip behind it */
@@ -83,9 +84,10 @@ try { look(JSON.parse(localStorage.getItem('words-fighting-settings')) || {}); }
 #tray{display:grid;grid-template-columns:repeat(8,1fr);gap:6px 0;justify-items:center}
 #tray span{width:var(--d);height:var(--d);border-radius:22%;background:#0002}
 #tray .die{width:var(--d);height:var(--d);font-size:calc(var(--d)*.6)}
-#how{margin:0;min-height:80px}
+#how{margin:0 0 8px;min-height:80px}
 #msg{min-height:22px;font-size:14px;margin:6px 0;text-align:center}
 #acts{display:flex;flex-wrap:wrap;gap:8px}
+#acts.menu{display:grid;grid-template-columns:1fr 1fr}#acts.menu .alt{padding:0 6px}#acts.menu.odd>#log{grid-column:1/3}
 #go{flex:1 1 110px;height:52px;border-radius:12px;background:var(--sun);color:var(--ink);font:700 22px/1 var(--slab);box-shadow:inset 0 -4px 0 #0003}
 #go:active{transform:translateY(2px)}
 .alt{height:52px;padding:0 14px;border-radius:12px;background:var(--deep);font-weight:600}
@@ -110,7 +112,7 @@ main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px +
 <div id="end" hidden aria-live="polite"><div id="res"><div id="pts"></div><div id="sum"></div></div><div id="words"></div></div>
 <div id="tray" hidden></div>
 <div id="msg"></div>
-<div id="acts"><button id="clr" class="alt" hidden>Clear</button><button id="mix" class="alt" hidden>Shuffle</button><button id="go">Roll</button><button id="log" class="alt">History</button><button id="new" class="alt" hidden>New game</button></div>
+<div id="acts"><button id="clr" class="alt" hidden>Clear</button><button id="mix" class="alt" hidden>Shuffle</button><button id="go">Roll</button><button id="duo" class="alt" hidden>Play a friend</button><button id="log" class="alt">History</button><button id="new" class="alt" hidden>New game</button></div>
 </section>
 </main>
 <style>
@@ -178,14 +180,14 @@ main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px +
 <style>
 #hist .seg{margin-top:10px}
 #hist .seg.many{grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}
-#list{list-style:none;padding:0!important;margin:14px 0 0!important}
-#list li{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;padding:14px 0;margin:0;border-top:1px solid var(--line)}
-#list .info{flex:1 1 150px}
-#list b{font:700 34px/1 var(--slab)}
-#list i{font-style:normal;font-weight:600;margin-right:10px}
-#list p{margin:8px 0 0;font-weight:600;overflow-wrap:anywhere}
-#list p span{display:inline-block;margin-right:10px}
-#list p em{font:14px system-ui}
+.list{list-style:none;padding:0!important;margin:14px 0 0!important}
+.list li{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;padding:14px 0;margin:0;border-top:1px solid var(--line)}
+.list .info{flex:1 1 150px}
+.list b{font:700 34px/1 var(--slab)}
+.list i{font-style:normal;font-weight:600;margin-right:10px}
+.list p{margin:8px 0 0;font-weight:600;overflow-wrap:anywhere}
+.list p span{display:inline-block;margin-right:10px}
+.list p em{font:14px system-ui}
 .mini{display:grid;flex:none;gap:2px;padding:5px;border-radius:8px;background:var(--deep)}
 .mini span{display:grid;place-items:center;width:var(--m);height:var(--m);border-radius:22%;background:var(--ivory);color:var(--ink);font:700 calc(var(--m)*.68)/1 var(--slab)}
 .mini .w{background:var(--sun)}.mini .x{background:var(--off)}
@@ -195,8 +197,31 @@ main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px +
 <header><h2>History</h2><button class="done">Done</button></header>
 <div class="seg two"><label><input type="radio" name="by" value="top" checked>Highest score</label><label><input type="radio" name="by" value="new">Newest</label></div>
 <div id="times" class="seg many"></div>
-<ol id="list"></ol>
+<ol id="list" class="list"></ol>
 <button type="button" id="more" class="alt">Show more</button>
+</form></dialog>
+<style>
+.page input[type=text]{width:100%;height:52px;border:2px solid var(--line);border-radius:12px;padding:0 14px;background:var(--ivory);color:var(--ink);font:600 18px system-ui;-webkit-user-select:text;user-select:text;appearance:none}
+.page input[type=text]:focus{outline:3px solid var(--sun)}
+#vs h3{font:700 18px/1.3 var(--slab);margin:22px 0 8px}
+#vs .big{display:block;width:100%;height:52px;border-radius:12px;background:var(--sun);color:var(--ink);font:700 20px/1 var(--slab);box-shadow:inset 0 -4px 0 #0003;margin-top:10px}
+#vs .big:disabled{opacity:.5}
+#vs .alt{width:100%;margin-top:10px}
+#vs .code{font:700 40px/1.1 var(--slab);letter-spacing:.12em;-webkit-user-select:text;user-select:text}
+#vs .note{margin:10px 0 0}
+#vs [data-do=join] input{text-transform:uppercase}
+#vserr{min-height:22px;margin:10px 0 0;font-weight:600}
+#vs table{width:100%;border-collapse:collapse}
+#vs th{font-size:14px;font-weight:400;text-align:right;padding:0 0 4px 8px}
+#vs td{padding:10px 0 10px 8px;border-top:1px solid var(--line);text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+#vs th:first-child,#vs td:first-child{text-align:left;padding-left:0;overflow-wrap:anywhere}
+.list s{opacity:.8;margin-right:10px;font-weight:400}
+.list .who{font-weight:700;overflow-wrap:anywhere}
+.tag{display:inline-block;padding:1px 8px;border-radius:6px;background:var(--sun);color:var(--ink);font-size:14px;font-weight:700}
+</style>
+<dialog id="vs" class="page" aria-label="Play a friend"><form method="dialog">
+<header><h2>Play a friend</h2><button type="button" id="vsx" class="done">Close</button></header>
+<div id="vserr" role="alert"></div><div id="vsb"></div>
 </form></dialog>
 <script id="dict" type="text/plain">@@DICT@@</script>
 <script>
@@ -245,6 +270,7 @@ function beep(f, len = .06, at = 0, type = 'triangle', vol = .15) {
 const click = () => beep(420, .05);
 const rattle = n => { for (let i = 0; i < n; i++) beep(180 + Math.random() * 260, .05, i * .05); };
 
+let duel = null; // the live head to head round: { n, startAt, end } in server time
 let phase = 'idle', dice = [], free = false, sel = null, until = 0, drag = null, ok = new Set(), used = new Set(), picking = null, tick = 0;
 
 const demo = [['W',4,3],['O',4,4],['R',4,5],['D',4,6],['S',4,7],['O',5,5],['L',6,5],['L',7,5]].map(([f,r,c], id) => ({ id, f, r, c, as: '' }));
@@ -257,23 +283,26 @@ const cls = d => 'die' + (d.f === '*' ? ' wild' : set.sort === 'vowels' && 'AEIO
 const btn = (d, st = '') => `<button class="${cls(d)}" data-id="${d.id}" style="${st}" aria-label="${d.f === '*' ? 'Wild ' + d.as : d.f}">${face(d)}</button>`;
 
 function draw() {
-  board.innerHTML = '<div id="hot" hidden></div>' + (phase === 'idle' ? demo : phase === 'pause' ? [] : on()).map(d =>
-    btn(d, `left:calc(var(--c)*${d.c} + 1.5px);top:calc(var(--c)*${d.r} + 1.5px)`)).join('') + (phase === 'pause' ? '<div id="paused"><b>Paused</b><span>Your letters are hidden until you resume.</span></div>' : '');
-  tray.innerHTML = order.map(i => dice[i]).map(d => d.r == null && phase !== 'pause' ? btn(d) : '<span></span>').join('');
+  board.innerHTML = '<div id="hot" hidden></div>' + (phase === 'idle' ? demo : phase === 'pause' || phase === 'count' ? [] : on()).map(d =>
+    btn(d, `left:calc(var(--c)*${d.c} + 1.5px);top:calc(var(--c)*${d.r} + 1.5px)`)).join('') + (phase === 'pause' ? '<div id="paused"><b>Paused</b><span>Your letters are hidden until you resume.</span></div>' : phase === 'count' ? `<div id="paused" class="count"><b>${duel.count}</b><span>Same letters for everyone. Get ready!</span></div>` : '');
+  tray.innerHTML = order.map(i => dice[i]).map(d => d.r == null && phase !== 'pause' && phase !== 'count' ? btn(d) : '<span></span>').join('');
   $('how').hidden = phase !== 'idle';
   tray.hidden = phase === 'idle' || phase === 'end';
   $('end').hidden = phase !== 'end';
-  $('clr').hidden = $('mix').hidden = $('pause').hidden = phase !== 'play';
-  $('gear').hidden = phase === 'play' || phase === 'roll';
+  $('clr').hidden = $('mix').hidden = phase !== 'play'; $('pause').hidden = phase !== 'play' || !!duel;
+  $('gear').hidden = phase === 'play' || phase === 'roll' || phase === 'count';
   $('new').hidden = phase !== 'idle' && phase !== 'end' || !save.rounds.length;
-  $('go').textContent = phase === 'play' ? 'Finish' : phase === 'pause' ? 'Resume' : phase === 'end' ? 'Roll again' : 'Roll';
-  $('go').disabled = phase === 'roll';
-  $('log').hidden = phase !== 'idle' && phase !== 'end';
+  $('go').textContent = phase === 'play' ? 'Finish' : phase === 'pause' ? 'Resume' : phase === 'count' ? 'Get ready' : phase === 'end' ? 'Roll again' : 'Roll';
+  $('go').disabled = phase === 'roll' || phase === 'count';
+  const menu = phase === 'idle' || phase === 'end';
+  $('log').hidden = $('duo').hidden = !menu;
+  $('msg').hidden = menu;
+  $('acts').className = menu ? 'menu' + ($('new').hidden ? ' odd' : '') : '';
   const live = phase === 'play' && set.live;
   $('live').hidden = !live; document.querySelector('h1').hidden = live;
   if (live) $('live').textContent = 'Score ' + num(score().pts);
   const t = save.rounds.reduce((a, b) => a + b, 0), n = save.rounds.length, best = save.bests[phase === 'idle' ? set.secs : round.secs];
-  $('tot').textContent = [n && `Total ${num(t)}`, best != null && `Best ${num(best)}`].filter(Boolean).join(' · ');
+  $('tot').textContent = duel ? 'Head to head, round ' + duel.n : [n && `Total ${num(t)}`, best != null && `Best ${num(best)}`].filter(Boolean).join(' · ');
   $('msg').textContent = phase !== 'play' ? '' : sel ? 'Tap a square to place it' : !on().length ? 'Tap letters to spell your first word' : 'Drag letters to add words. Tap one to take it back';
 }
 
@@ -443,10 +472,12 @@ function clock(ms) {
 }
 function finish() {
   clearInterval(tick); endDrag(); sel = null; phase = 'end';
-  if (picking) { const d = picking; picking = null; home(d); }
+  if (picking) { const d = picking; picking = null; if (!duel || !d.as) home(d); }
   if ($('pick').open) $('pick').close();
-  entry = null; prevBest = save.bests[round.secs]; save.rounds.push(0); app.classList.remove('low');
+  app.classList.remove('low');
   beep(523, .15); beep(392, .3, .15);
+  if (duel) return endDuel();
+  entry = null; prevBest = save.bests[round.secs]; save.rounds.push(0);
   show();
 }
 function roll() {
@@ -461,7 +492,7 @@ function roll() {
   }, 520);
 }
 function resume() {
-  try { localStorage.removeItem(PKEY); } catch {}
+  if (!duel) try { localStorage.removeItem(PKEY); } catch {}
   phase = 'play'; until = Date.now() + left; clock(left); draw();
   clearInterval(tick);
   tick = setInterval(() => { const ms = Math.max(0, until - Date.now()); clock(ms); if (!ms) finish(); }, 100);
@@ -469,6 +500,7 @@ function resume() {
 // Pausing hides the letters and saves the round, so it survives the phone closing the app.
 function pause() {
   if (phase !== 'play') return;
+  if (duel) return draft(); // the clock can't stop in a match, so save the board instead
   left = until - Date.now();
   if (left <= 0) return finish();
   clearInterval(tick); endDrag(); sel = null;
@@ -480,13 +512,13 @@ function stash() {
   try { localStorage.setItem(PKEY, JSON.stringify({ dice, order, free, round, left: round.secs ? left : 0 })); } catch {}
 }
 $('pause').onclick = pause;
-document.addEventListener('visibilitychange', () => { if (document.hidden && set.auto) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && (set.auto || duel)) pause(); });
 $('mix').onclick = () => {
   sel = null; arrange(); draw(); rattle(4);
   tray.classList.remove('mix'); void tray.offsetWidth; tray.classList.add('mix');
 };
 tray.addEventListener('animationend', () => tray.classList.remove('mix'));
-$('go').onclick = () => phase === 'play' ? finish() : phase === 'pause' ? resume() : phase !== 'roll' && roll();
+$('go').onclick = () => phase === 'play' ? finish() : phase === 'pause' ? resume() : phase !== 'roll' && phase !== 'count' && roll();
 $('clr').onclick = () => { dice.forEach(home); free = false; sel = null; draw(); };
 function idle() { phase = 'idle'; dice = []; order = []; clock(set.secs * 1000); draw(); }
 $('new').onclick = () => { save.rounds = []; store(); idle(); };
@@ -535,7 +567,7 @@ function list(more) {
   const all = hist.filter(h => only == null || h.secs === only).reverse(); // newest first, also breaks ties
   if (top) all.sort((a, b) => b.s - a.s);
   $('list').innerHTML = all.slice(0, shown).map((h, i) => `<li><div class="info">${top ? `<i>${i + 1}.</i>` : ''}<b>${num(h.s)}</b>
-<small>${new Date(h.t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${long(h.secs)} · ${h.un} unused</small>
+<small>${new Date(h.t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${long(h.secs)} · ${h.un} unused${h.vs ? ' · Head to head' : ''}</small>
 <p>${h.words.map(([w, p]) => `<span>${w} <em>+${p}</em></span>`).join('') || 'No valid words'}</p></div>${mini(h.board)}</li>`).join('')
     || '<li>No rounds yet. Finish a round and it will show up here with its words and board.</li>';
   $('more').hidden = all.length <= shown;
@@ -544,11 +576,185 @@ $('log').onclick = () => { list(); $('hist').showModal(); $('hist').scrollTop = 
 $('more').onclick = () => list(true);
 $('hist').onchange = e => { if (e.target.name === 'only') only = e.target.value === '' ? null : +e.target.value; const n = e.target.name, v = e.target.value; list(); $('hist').querySelector(`[name=${n}][value="${v}"]`).focus(); };
 
-// Bring back a round that was paused when the app closed.
-let old = null;
-try { old = JSON.parse(localStorage.getItem(PKEY)); } catch {}
-if (old?.dice?.length) { ({ dice, order, free, round } = old); left = round.secs ? old.left : Infinity; phase = 'pause'; clock(left); draw(); }
-else idle();
+// ---- head to head ----
+// The server (api/match.js) holds sessions, deals the letters and checks every score. This side only asks and shows.
+const MKEY = 'words-fighting-me';
+let me = { key: '', name: '', code: '' }, state = null, skew = 0, bestTrip = 1e9, poll = 0, calm = 0, pick = 0, sending = false, lastHtml = '', sentDraft = '';
+try { me = Object.assign(me, JSON.parse(localStorage.getItem(MKEY)) || {}); } catch {}
+if (!me.key) me.key = [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join('');
+const keepMe = () => { try { localStorage.setItem(MKEY, JSON.stringify(me)); } catch {} };
+const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const serverNow = () => Date.now() + skew;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const gripe = t => { $('vserr').textContent = t || ''; };
+
+async function call(op, more = {}) {
+  const t0 = Date.now(), stop = new AbortController(), timer = setTimeout(() => stop.abort(), 8000);
+  let res, out;
+  try {
+    res = await fetch('api/match', { method: 'POST', keepalive: true, signal: stop.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op, key: me.key, code: me.code, ...more }) });
+    out = await res.json();
+  } catch { throw Object.assign(new Error("Can't reach the game server. Check your connection."), { offline: true }); }
+  finally { clearTimeout(timer); }
+  const trip = Date.now() - t0;
+  if (out.now && trip < bestTrip) { bestTrip = trip; skew = out.now - (t0 + trip / 2); } // the quickest reply gives the best clock
+  if (!res.ok) throw Object.assign(new Error(out.error === 'setup' ? "Head to head isn't switched on yet." : out.error), { status: res.status });
+  return out;
+}
+
+function gotState(st) {
+  if (st.code !== me.code) return;
+  if (!state || st.last !== state.last || st.players.length !== state.players.length) calm = Date.now();
+  if (st.last && st.last !== state?.last) pick = st.rounds[0].secs; // suggest the same timer again
+  state = st; gripe('');
+  const r = st.rounds[0];
+  if (r?.dice && !duel && !sending && $('vs').open && serverNow() < r.end - 1000) return startDuel(r);
+  paint();
+}
+// Ask for news while the page is open. Slow down when nothing has changed for a while.
+function listen() {
+  clearTimeout(poll);
+  if (!$('vs').open || !state || duel || document.hidden) return;
+  poll = setTimeout(async () => {
+    try { const st = await call('state'); if (state && !duel) gotState(st); }
+    catch (e) { if (e.status === 403 || e.status === 404) drop(e.status === 404 ? e.message : ''); else if (!duel) gripe(e.message); }
+    listen();
+  }, Date.now() - calm > 180000 ? 5000 : 1500);
+}
+function drop(msg) { me.code = ''; keepMe(); state = null; paint(); gripe(msg); history.replaceState(null, '', location.pathname); }
+
+// ---- playing a match round ----
+function startDuel(r) {
+  clearTimeout(poll); document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  dice = r.dice.map((f, id) => ({ id, f, r: null, c: null, as: '' }));
+  for (const [id, row, col, as] of r.draft || []) Object.assign(dice[id], { r: row, c: col, as });
+  free = on().length > 0; sel = null; ok = new Set(); order = dice.map(d => d.id); if (set.sort === 'vowels') arrange();
+  round = { secs: r.secs, two: true }; duel = { n: r.n, end: r.end, count: '' }; sentDraft = '';
+  phase = 'count'; clock(r.secs * 1000); rattle(9);
+  clearInterval(tick);
+  const step = () => {
+    const ms = r.startAt - serverNow();
+    if (ms <= 0) { clearInterval(tick); left = Math.max(0, r.end - serverNow()); duel.saver = setInterval(draft, 8000); return resume(); }
+    const c = Math.ceil(ms / 1000);
+    if (c !== duel.count) { duel.count = c; if (c <= 3) beep(660, .08); draw(); }
+  };
+  tick = setInterval(step, 50); step();
+}
+const placed = () => on().filter(d => d.f !== '*' || d.as).map(d => [d.id, d.r, d.c, d.as]);
+// Save the board now and then, so a phone that drops out still gets a score.
+function draft() {
+  if (!duel || phase !== 'play') return;
+  const board = placed(), now = JSON.stringify(board);
+  if (now === sentDraft) return;
+  sentDraft = now; call('submit', { n: duel.n, board }).catch(() => { sentDraft = ''; });
+}
+async function endDuel() {
+  const { n, end } = duel, board = placed();
+  clearInterval(duel.saver); duel = null; sending = true;
+  back(); gripe(''); lastHtml = ''; $('vs').showModal(); paint();
+  for (;;) {
+    try {
+      const st = await call('submit', { n, board, final: true });
+      const r = st.rounds.find(r => r.n === n), x = r?.results.find(x => x.id === st.me);
+      if (x?.s != null && x.board.length) {
+        hist.push({ t: Date.now(), secs: r.secs, s: x.s, un: x.un, words: x.words, board: x.board, vs: 1 }); storeHist();
+      }
+      sending = false; gotState(st); break;
+    } catch (e) {
+      if (!e.offline && e.status < 500 || serverNow() > end + 7000) { sending = false; paint(); gripe(e.offline ? "Your final board didn't get through. The last saved version of it will count." : e.message); break; }
+      await wait(1000);
+    }
+  }
+  listen();
+}
+
+// ---- the head to head page ----
+const nick = () => `<h3>Your nickname</h3><input type="text" id="nick" maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false" aria-label="Your nickname" value="${esc(me.name)}">`;
+function result(x, r) {
+  const p = state.players.find(p => p.id === x.id), you = x.id === state.me ? ' (you)' : '';
+  if (x.s == null) return `<li><div class="info"><span class="who">${esc(p.name)}${you}</span><small>${r.closed ? "Didn't play" : x.done ? 'Finished' : 'Still playing'}</small></div></li>`;
+  return `<li><div class="info"><span class="who">${esc(p.name)}${you}</span> ${x.won ? `<span class="tag">${r.results.filter(y => y.won).length > 1 ? 'Tie' : 'Winner'}</span>` : ''}<br><b>${num(x.s)}</b>
+<small>${x.un} unused</small><p>${x.words.map(([w, n]) => `<span>${w} <em>+${n}</em></span>`).join('')}${x.bad.map(w => `<s>${w}</s>`).join('') || (x.words.length ? '' : 'No words')}</p></div>${x.board.length ? mini(x.board) : ''}</li>`;
+}
+function paint() {
+  let h;
+  const asked = new URLSearchParams(location.search).get('m')?.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  if (!state && asked) {
+    h = `<p class="note">You've been invited to session <strong>${asked}</strong>. Everyone gets the same letters at the same time, and the highest score wins.</p>${nick()}<button type="button" class="big" data-do="enter">Join session</button><button type="button" class="alt" data-do="other">Do something else</button>`;
+  } else if (!state) {
+    h = `<p class="note">Everyone gets the same letters at the same time, and the highest score wins. You need to be online.</p>${nick()}
+<button type="button" class="big" data-do="create">Start a session</button>
+<h3>Got a code?</h3><div data-do="join"><input type="text" id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Session code" placeholder="6 characters"></div><button type="button" class="alt" data-do="enter">Join with code</button>`;
+  } else {
+    const r = state.rounds[0], here = state.players.filter(p => !p.left), live = r && !r.closed, mine = live && r.results.find(x => x.id === state.me);
+    const shownRounds = state.rounds.map(r => `<h3>Round ${r.n} · ${long(r.secs)}</h3><ul class="list">${r.results.map(x => result(x, r)).join('')}</ul>`);
+    const share = `<h3>Session code</h3><div class="code">${state.code}</div><button type="button" class="alt" data-do="invite">Invite friends</button>`;
+    h = r ? '' : share; // results come first once there are some
+    if (sending) h += '<p class="note"><strong>Sending your score…</strong></p>';
+    else if (live) h += `<p class="note"><strong>${!mine ? "A round is being played. You'll be in the next one." : 'Waiting for the others to finish…'}</strong></p>${shownRounds.shift()}`;
+    else h += (here.length < 2 ? '<p class="note"><strong>Waiting for a friend to join…</strong></p>' : '') + (r ? shownRounds.shift() : '')
+      + `<h3>Next round</h3><div class="seg">${[30, 60, 90, 120, 180].map(s => `<label><input type="radio" name="vsecs" value="${s}"${s === pick ? ' checked' : ''}>${long(s)}</label>`).join('')}</div>
+<button type="button" class="big" data-do="start"${here.length < 2 ? ' disabled' : ''}>Start round ${state.last + 1}</button><small>Anyone in the session can start. All two-letter words count, and there's no pausing.</small>`;
+    h += `<h3>Leaderboard</h3><table><tr><th>Player</th><th>Wins</th><th>Points</th><th>Rounds</th></tr>${state.players.map(p => `<tr><td>${esc(p.name)}${p.id === state.me ? ' (you)' : ''}${p.left ? ' <small>left</small>' : ''}</td><td>${p.wins}</td><td>${num(p.points)}</td><td>${p.played}</td></tr>`).join('')}</table>`
+      + (r ? share : '') + shownRounds.join('') + '<button type="button" class="alt" data-do="leave">Leave session</button><small>Nicknames, scores and boards in a session are stored online for 30 days after it was last used. Anyone with the code can join and see them.</small>';
+  }
+  if (h !== lastHtml) { lastHtml = h; $('vsb').innerHTML = h; }
+}
+async function enter(op, code) {
+  me.name = $('nick').value.trim(); if (!me.name) { $('nick').focus(); return gripe('Pick a nickname first.'); }
+  if (op === 'join' && !/^[A-Z0-9]{6}$/.test(code)) return gripe('A session code has 6 letters and numbers.');
+  const st = await call(op, { name: me.name, code });
+  me.code = st.code; keepMe(); calm = Date.now(); history.replaceState(null, '', '?m=' + st.code);
+  gotState(st); listen();
+}
+async function invite() {
+  const url = location.origin + location.pathname + '?m=' + state.code, text = `Play me at Words Fighting! Session code: ${state.code}`;
+  if (navigator.share) return navigator.share({ title: 'Words Fighting', text, url }).catch(() => {});
+  try { await navigator.clipboard.writeText(url); gripe('Link copied. Paste it in a message.'); } catch { gripe('Send this link: ' + url); }
+}
+let busy = false;
+$('vsb').onclick = async e => {
+  const b = e.target.closest('button[data-do]'); if (!b || busy) return;
+  const d = b.dataset.do, asked = new URLSearchParams(location.search).get('m');
+  if (d === 'invite') return invite();
+  if (d === 'other') { history.replaceState(null, '', location.pathname); return paint(); }
+  busy = true; gripe('');
+  try {
+    if (d === 'create') await enter('create', '');
+    if (d === 'enter') await enter('join', ($('code')?.value ?? asked).toUpperCase().trim());
+    if (d === 'start') { gotState(await call('start', { after: state.last, secs: pick })); listen(); }
+    if (d === 'leave') { await call('leave'); drop(''); }
+  } catch (e) { gripe(e.message); $('vs').scrollTop = 0; }
+  busy = false;
+};
+$('vsb').onchange = e => { if (e.target.name === 'vsecs') { pick = +e.target.value; lastHtml = ''; } };
+// The return key presses the right button instead of closing the page
+$('vsb').onkeydown = e => { if (e.key === 'Enter' && e.target.type === 'text') { e.preventDefault(); $('vsb').querySelector(e.target.id === 'code' ? '.alt[data-do=enter]' : '.big').click(); } };
+async function openVs() {
+  pick ||= [30, 60, 90, 120, 180].includes(set.secs) ? set.secs : 60; gripe(''); lastHtml = '';
+  const asked = new URLSearchParams(location.search).get('m')?.toUpperCase();
+  if (asked && asked !== me.code) { state = null; }
+  paint(); if (!$('vs').open) $('vs').showModal(); $('vs').scrollTop = 0;
+  if (me.code && (!asked || asked === me.code)) {
+    try { gotState(await call('state')); calm = Date.now(); }
+    catch (e) { if (e.status === 403 || e.status === 404) { const c = asked; drop(e.status === 404 ? e.message : ''); if (c && e.status === 403) { history.replaceState(null, '', '?m=' + c); paint(); } } else gripe(e.message); }
+  }
+  listen();
+}
+$('duo').onclick = openVs;
+$('vsx').onclick = () => { $('vs').close(); };
+$('vs').addEventListener('close', () => { clearTimeout(poll); if (!duel && !state) history.replaceState(null, '', location.pathname); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && $('vs').open && state) { calm = Date.now(); call('state').then(st => { if (!duel && state) gotState(st); listen(); }, listen); } });
+
+// Bring back a round that was paused when the app closed or a match began.
+function back() {
+  let old = null;
+  try { old = JSON.parse(localStorage.getItem(PKEY)); } catch {}
+  if (old?.dice?.length) { ({ dice, order, free, round } = old); left = round.secs ? old.left : Infinity; phase = 'pause'; clock(left); draw(); }
+  else idle();
+}
+back();
+if (new URLSearchParams(location.search).has('m')) openVs();
 
 // The update script asks this before reloading, so a new version never interrupts a round.
 window.canReload = () => !document.querySelector('dialog[open]') && (phase === 'idle' || phase === 'pause' || phase === 'end' && document.hidden);

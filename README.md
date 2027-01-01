@@ -6,4 +6,8 @@ A one-minute word dice game for iPhone. Roll 15 letter dice, spell a first word,
 - `src/index.src.html` is the source. Edit this, not `app/index.html`.
 - After an edit, change the version `V` in `app/sw.js`, then run `python3 build.py`. Without a new version, installed phones keep the old one. Settings shows the version, and open apps switch to a new one between rounds.
 
+## Head to head
+
+`api/match.js` runs on Vercel and needs a Redis database. In the Vercel project, open Storage, add Upstash for Redis, connect it to this project, then redeploy. It sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Solo play works without it.
+
 Rules and design notes are in [BRIEF.md](BRIEF.md). The word list is ENABLE, a public-domain list made for word games, plus the newer words in `src/extra-words.txt`. It is not an official Scrabble list.
