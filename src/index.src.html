@@ -48,7 +48,7 @@ h1{font:700 24px/1.05 var(--slab);margin:0}
 #board{position:relative;width:calc(var(--c)*11);height:calc(var(--c)*11);background:var(--deep) linear-gradient(var(--line) 2px,transparent 2px) 0 -1px/var(--c) var(--c);border-radius:8px;overflow:hidden;touch-action:none}
 #board::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--line) 2px,transparent 2px) -1px 0/var(--c) var(--c)}
 #hot{position:absolute;width:var(--c);height:var(--c);background:var(--sun);opacity:.55;border-radius:6px}
-#hot.swap{background:none;border:4px solid var(--sun);border-radius:22%;opacity:1;z-index:1}
+#ghost.swap{outline:4px solid var(--sun);outline-offset:3px}
 .die{display:grid;place-items:center;width:calc(var(--c) - 3px);height:calc(var(--c) - 3px);border-radius:22%;background:var(--ivory);color:var(--ink);font:700 calc(var(--c)*.6)/1 var(--slab);box-shadow:inset 0 -3px 0 #0002,0 2px 3px #0005;touch-action:none}
 #board .die{position:absolute}
 .wild{background:var(--sun);box-shadow:inset 0 -3px 0 #0003,0 2px 3px #0005}
@@ -170,7 +170,7 @@ main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px +
 <li>Tap letters to spell your first word, then drag letters to build words across and down.</li>
 <li>Each letter in a valid word is +2. A letter in two words counts twice.</li>
 <li>Each unused letter is −1. Only your largest connected group counts.</li>
-<li>To swap a letter on the board, drag another one over its middle and hold until a ring appears.</li>
+<li>To swap a letter on the board, drag another one over its middle and hold until a ring appears around it.</li>
 <li>The yellow ★ die can be any letter.</li></ul></fieldset>
 <button type="button" id="wipe" class="alt">Reset scores and history</button>
 <small style="text-align:center">Version @@VER@@</small>
@@ -340,7 +340,7 @@ const cell = (x, y) => {
   return r >= 0 && c >= 0 && r < N && c < N ? [r, c] : null;
 };
 // Where a dragged die would land. Near another die it goes to the closest empty square.
-// To replace a die, hold over its middle for SWAP_HOLD ms; the square then shows a ring.
+// To replace a die, hold over its middle for SWAP_HOLD ms; the dragged die then gets a ring.
 const SWAP_HOLD = 350, SWAP_ZONE = .3; // zone: distance from the middle, in squares
 function aim(x, y) {
   const p = cell(x, y), taken = (r, c) => { const o = at(r, c); return o && o !== drag.d; };
@@ -357,7 +357,7 @@ function aim(x, y) {
   return best;
 }
 function hint(p) {
-  const hot = $('hot'); drag.to = p; hot.hidden = !p; hot.classList.toggle('swap', !!drag.swap);
+  const hot = $('hot'); drag.to = p; hot.hidden = !p; drag.g.classList.toggle('swap', !!drag.swap);
   if (p) hot.style.cssText = `left:calc(var(--c)*${p[1]});top:calc(var(--c)*${p[0]})`;
 }
 function endDrag() { clearTimeout(drag?.timer); drag?.g?.remove(); drag = null; }
