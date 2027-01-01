@@ -6,7 +6,7 @@ A one-minute word dice game for iPhone. Roll 15 letter dice, spell a first word,
 - `src/index.src.html` is the source. Edit this, not `app/index.html`.
 - After an edit, change the version `V` in `app/sw.js`, then run `python3 build.py`. Without a new version, installed phones keep the old one. Settings shows the version, and open apps switch to a new one between rounds.
 
-## Head to head
+## Head to head and Daily Brawl
 
 `api/match.js` runs on Vercel and needs a Neon Postgres database. In the Vercel project, open Storage, add Neon, connect it to this project, then redeploy. That sets `DATABASE_URL`, and the tables are created on first use. Solo play works without it.
 

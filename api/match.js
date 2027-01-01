@@ -1,4 +1,4 @@
-// Head to head sessions. One endpoint, POST /api/match, body { op, key, code, ... }.
+// Head to head sessions and the Daily Brawl. One endpoint, POST /api/match, body { op, key, code, ... }.
 //
 // Storage is Postgres (Neon). Each session has a row in wf_sessions and its data in wf_fields, by field name:
 //   meta        { created }
@@ -6,6 +6,7 @@
 //   r:<n>       { dice, startAt, secs }          a round, letters included
 //   d:<n>:<id>  a draft board, saved during the round in case the phone drops out
 //   s:<n>:<id>  a finished board
+// The Daily Brawl has a row per day in wf_days (its letters) and a row per player per day in wf_plays.
 // Separate rows mean two players writing at the same moment never overwrite each other.
 // A player's id is a hash of a secret key that stays on their phone, so there are no accounts.
 const { createHash, randomInt } = require('crypto');
@@ -14,6 +15,7 @@ const N = 11, PER_LETTER = 2, PER_UNUSED = -1; // same as src/index.src.html
 const DICE = ['AAEEOI','AEIOUE','AEEIOY','AAIOUE','EENRST','AINRST','LNRSTO','DLNRTS',
               'DGHLTE','BCMPDG','BFHPWY','CKMVLR','HTNSCP','JQXZKV','*ENRST'];
 const TIMERS = [30, 60, 90, 120, 180], LEAD = 6000, GRACE = 8000;
+const DAY_SECS = 60, DAY_LEAD = 4000, DAY_ZONE = 'America/New_York', DAY_TOP = 50; // the day changes at midnight in this zone
 const MAX_PLAYERS = 12, MAX_ROUNDS = 100, SHOW_ROUNDS = 10, DAYS = 30;
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -30,6 +32,8 @@ const TABLES = [
   'CREATE TABLE IF NOT EXISTS wf_sessions (code text PRIMARY KEY, used timestamptz NOT NULL DEFAULT now())',
   'CREATE TABLE IF NOT EXISTS wf_fields (code text NOT NULL REFERENCES wf_sessions ON DELETE CASCADE, field text NOT NULL, value text NOT NULL, PRIMARY KEY (code, field))',
   'CREATE TABLE IF NOT EXISTS wf_limits (who text PRIMARY KEY, n int NOT NULL, until timestamptz NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS wf_days (day text PRIMARY KEY, dice text NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS wf_plays (day text NOT NULL, who text NOT NULL, name text NOT NULL, started bigint NOT NULL, done boolean NOT NULL DEFAULT false, score int, result text, PRIMARY KEY (day, who))',
 ];
 let sql;
 // Runs [text, params] queries in one transaction and returns the rows of each.
@@ -136,6 +140,68 @@ async function limit(req, what, max) {
   if (n > max) throw fail(429, 'Too many tries. Wait a while and try again.');
 }
 
+// ---- Daily Brawl ----
+// Everyone gets the same letters and one try a day. The letters are random and picked on the day, so nobody can work them out early.
+const dayOf = t => new Intl.DateTimeFormat('sv-SE', { timeZone: DAY_ZONE }).format(t); // YYYY-MM-DD
+const dayBefore = (day, n = 1) => new Date(Date.parse(day) - n * 864e5).toISOString().slice(0, 10);
+function dayEnds(now) { // the moment the date changes, found by halving so clock changes don't matter
+  const day = dayOf(now); let lo = now, hi = now + 26 * 36e5;
+  while (hi - lo > 500) { const mid = (lo + hi) / 2; if (dayOf(mid) === day) lo = mid; else hi = mid; }
+  return Math.round(hi);
+}
+// A try counts once it is handed in, or once its time is up (then the last saved board counts).
+const DAY_OPEN = DAY_LEAD + DAY_SECS * 1000 + GRACE;
+const RANKED = 'SELECT who, name, score, result, (RANK() OVER (ORDER BY score DESC))::int AS place, (COUNT(*) OVER ())::int AS total FROM wf_plays WHERE day = $1 AND score IS NOT NULL AND (done OR started < $2::bigint)';
+
+async function dayView(day, me) {
+  const now = Date.now(), over = now - DAY_OPEN;
+  const [[play], [letters], top, champs] = await db(
+    ['SELECT * FROM wf_plays WHERE day = $1 AND who = $2', [day, me]],
+    ['SELECT dice FROM wf_days WHERE day = $1', [day]],
+    [`SELECT who, name, score, place, total FROM (${RANKED}) q WHERE place <= ${DAY_TOP} OR who = $3 ORDER BY (who = $3) DESC, place, name LIMIT ${DAY_TOP + 1}`, [day, over, me]],
+    [`SELECT name, score, result, total FROM (${RANKED}) q WHERE place = 1 ORDER BY name LIMIT 3`, [dayBefore(day), over]]);
+  let mine = null;
+  if (play) {
+    const startAt = Number(play.started) + DAY_LEAD, end = startAt + DAY_SECS * 1000, x = play.result && JSON.parse(play.result);
+    if (play.done || now > end + GRACE) mine = x ? { s: x.s, un: x.un, words: x.words, bad: x.bad, board: x.board } : { missed: true };
+    else mine = { live: true, secs: DAY_SECS, startAt, end, dice: JSON.parse(letters.dice), draft: x?.raw || [] };
+  }
+  return { now, day, today: day === dayOf(now), ends: dayEnds(now), mine, total: top[0]?.total || 0,
+    top: top.sort((a, b) => a.place - b.place || (a.name < b.name ? -1 : 1)).map(p => ({ name: p.name, s: p.score, place: p.place, ...(p.who === me ? { you: true } : {}) })),
+    // Boards are only shown once the day is over, so nobody can copy one.
+    champs: champs.map(p => { const x = JSON.parse(p.result); return { name: p.name, s: x.s, un: x.un, words: x.words, board: x.board, of: p.total }; }) };
+}
+
+const throwDice = () => {
+  const dice = DICE.map(f => f[randomInt(6)]);
+  for (let i = dice.length - 1; i; i--) { const j = randomInt(i + 1); [dice[i], dice[j]] = [dice[j], dice[i]]; }
+  return dice;
+};
+
+async function runDay(req, b, me, clean) {
+  if (b.op === 'day') return dayView(dayOf(Date.now()), me);
+  if (b.op === 'day-start') {
+    const name = clean(); await limit(req, 'day', 60);
+    const now = Date.now(), day = dayOf(now), old = dayBefore(day, DAYS);
+    await db(['DELETE FROM wf_plays WHERE day < $1', [old]], ['DELETE FROM wf_days WHERE day < $1', [old]],
+      ['INSERT INTO wf_days VALUES ($1, $2) ON CONFLICT DO NOTHING', [day, JSON.stringify(throwDice())]],
+      ['INSERT INTO wf_plays (day, who, name, started) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING', [day, me, name, now]]);
+    return dayView(day, me);
+  }
+  // day-save: a board saved during the round, or the finished one. The day is sent because a round can run past midnight.
+  const day = String(b.day ?? '');
+  const [[play]] = await db(['SELECT started, done, dice FROM wf_plays JOIN wf_days USING (day) WHERE day = $1 AND who = $2', [day, me]]);
+  if (!play) throw fail(409, "You haven't started this one.");
+  const now = Date.now(), started = Number(play.started);
+  if (now < started + DAY_LEAD) throw fail(409, 'The round has not started.');
+  if (!play.done && now <= started + DAY_OPEN) {
+    const x = scoreBoard(JSON.parse(play.dice), b.board);
+    if (!b.final) x.raw = b.board.map(([i, r, c, as]) => [i, r, c, typeof as === 'string' ? as.slice(0, 1) : '']);
+    await db(['UPDATE wf_plays SET score = $3, result = $4, done = $5 WHERE day = $1 AND who = $2 AND NOT done', [day, me, x.s, JSON.stringify(x), !!b.final]]);
+  }
+  return b.final ? dayView(day, me) : { now: Date.now(), ok: true };
+}
+
 async function run(req) {
   const b = req.body && typeof req.body === 'object' ? req.body : {};
   if (typeof b.key !== 'string' || b.key.length < 20 || b.key.length > 100) throw fail(400, 'bad key');
@@ -145,6 +211,8 @@ async function run(req) {
     if (!name || [...name].length > 16) throw fail(400, 'Pick a nickname of 1 to 16 characters.');
     return name;
   };
+
+  if (['day', 'day-start', 'day-save'].includes(b.op)) return runDay(req, b, me, clean);
 
   if (b.op === 'create') {
     const name = clean(); await limit(req, 'create', 30);
@@ -182,9 +250,7 @@ async function run(req) {
     if (Object.values(s.players).filter(p => !p.left).length < 2) throw fail(409, 'You need at least two players.');
     if (!TIMERS.includes(b.secs)) throw fail(400, 'bad timer');
     if (b.after >= MAX_ROUNDS) throw fail(409, `This session has played ${MAX_ROUNDS} rounds. Start a new one.`);
-    const dice = DICE.map(f => f[randomInt(6)]);
-    for (let i = dice.length - 1; i; i--) { const j = randomInt(i + 1); [dice[i], dice[j]] = [dice[j], dice[i]]; }
-    return write(putOnce(code, 'r:' + (b.after + 1), { dice, secs: b.secs, startAt: Date.now() + LEAD }));
+    return write(putOnce(code, 'r:' + (b.after + 1), { dice: throwDice(), secs: b.secs, startAt: Date.now() + LEAD }));
   }
   if (b.op === 'submit') {
     const r = s.rounds.find(r => r.n === b.n), now = Date.now();

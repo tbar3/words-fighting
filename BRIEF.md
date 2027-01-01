@@ -61,6 +61,7 @@ The physical game also has an advanced mode. Its rules are unknown, so it is not
 - **History** lists finished rounds by highest score or newest, each with its words and board, and can be filtered by timer. It keeps up to 1,000 rounds, dropping the lowest first. Rounds with an empty board are not saved.
 - **Looks:** six color schemes and five letter styles, chosen in Settings. The added fonts are in `app/fonts/` under open licenses.
 - **Head to head** (online only): players join a session by link or 6-character code with just a nickname. Anyone can start a round. Everyone gets the same letters after a shared countdown, with no pausing and no "Allow". The server deals the letters, checks every score, and hides results until the round closes. Boards are saved every 8 seconds, so a dropped phone still scores. Most wins leads, then most points. Sessions are deleted 30 days after last use. Solo data never leaves the phone. To limit abuse, the server keeps a scrambled form of a visitor's IP address for an hour.
+- **Daily Brawl** (online only): everyone gets the same 15 letters and one 60 second try each day, ranked by score. Equal scores share a place. The day changes at midnight US Eastern time. The server picks the letters at random on the day, keeps the time and checks every score. Winning boards are shown only the next day, so they can't be copied. One try is per phone or browser, because there are no accounts: clearing the site's data gives another. Nicknames are public and not moderated. Rows are deleted after 30 days.
 - **Settings:** timer (30 seconds to 3 minutes, or no limit), letter order (mixed or vowels first), sound, two-letter words, pause on leaving, how to play, and reset scores. Best round is kept separately for each timer.
 
 ## Files
@@ -74,7 +75,7 @@ The physical game also has an advanced mode. Its rules are unknown, so it is not
 | `src/index.src.html` | The source: all HTML, CSS and JavaScript. Edit this. |
 | `src/words.txt` | ENABLE word list (public domain), made for word games. Not an official Scrabble list: those are copyrighted. |
 | `src/extra-words.txt` | Newer words added by hand. Add your own here. |
-| `api/match.js` | The head to head server. |
+| `api/match.js` | The server for head to head and the Daily Brawl. |
 | `api/_dict.js` | Generated. Do not edit by hand. |
 | `build.py` | Puts the word lists into the source and writes `app/index.html`. |
 
@@ -82,7 +83,7 @@ To change the app: edit `src/index.src.html`, change the version string `V` in `
 
 ## Technical notes
 
-- Plain HTML, CSS and JavaScript. No framework or packages. Only head to head uses the network, through `api/match.js`, which has its own copy of the dice and scoring: change both together.
+- Plain HTML, CSS and JavaScript. No framework or packages. Only head to head and the Daily Brawl use the network, through `api/match.js`, which has its own copy of the dice and scoring: change both together.
 - The game settings are at the top of the script: `N` (board size, 11), `PER_LETTER`, `PER_UNUSED` and `DICE`.
 - The dictionary holds about 141,000 words of 2 to 11 letters, compressed by front coding and unpacked into a `Set` on load.
 - Color schemes are sets of CSS variables at the top of the stylesheet: `--bg` background, `--deep` board, `--line` grid, `--ivory` dice, `--ink` letters, `--sun` accent. The icon and launch screen always use the classic red.
