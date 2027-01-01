@@ -3,6 +3,7 @@
   "private": true,
   "description": "A one-minute letter-dice crossword game. These packages are only used by the match server in api/.",
   "dependencies": {
-    "@neondatabase/serverless": "^1.2.2"
+    "@neondatabase/serverless": "^1.2.2",
+    "@vercel/functions": "^4.0.10"
   }
 }

@@ -58,6 +58,7 @@ Decisions made while building:
 - **Looks:** six color schemes and five letter styles, chosen in Settings. The added fonts are in `app/fonts/` under open licenses.
 - **Head to head** (online only): players join a session by link or 6-character code with just a nickname. Anyone can start a round. Everyone gets the same letters after a shared countdown, with no pausing and no "Allow". The server deals the letters, checks every score, and hides results until the round closes. Boards are saved every 8 seconds, so a dropped phone still scores. Most wins leads, then most points. Sessions are deleted 30 days after last use. Solo data never leaves the phone. To limit abuse, the server keeps a scrambled form of a visitor's IP address for an hour.
 - **Daily Brawl** (online only): everyone gets the same 15 letters and one 60 second try each day, ranked by score. Equal scores share a place. The day changes at midnight US Eastern time. The server picks the letters at random on the day, keeps the time and checks every score. Letters are sent only when a player starts. Winning boards are shown only the next day, and only after that day's try. Leaving the app or pressing a computer's screenshot keys covers the letters until a tap, with the clock running. Phone screenshots can't be blocked by a web page. One try is per phone or browser, because there are no accounts: clearing the site's data gives another. Nicknames are public and not moderated. Rows are deleted after 30 days.
+- **Usage tracking** (online play only): the server notes when someone creates, joins, starts or finishes a head to head round, or starts or finishes the Daily Brawl. Each row in `wf_events` holds the event, the time, the hashed player id and a hash of the session code. It never holds nicknames, IP addresses, letters or boards, and solo play is not tracked. Rows older than 180 days are deleted whenever a new one is added. It is written after the reply is sent, so it cannot slow or break a round. The app says so next to what it stores online. Results come only from `node stats.js`; there is no public page.
 - **Settings:** timer (30 seconds to 3 minutes, or no limit), letter order (mixed or vowels first), sound, two-letter words, pause on leaving, how to play, and reset scores. Best round is kept separately for each timer.
 
 ## Files
@@ -73,6 +74,7 @@ Decisions made while building:
 | `src/extra-words.txt` | Newer words added by hand. Add your own here. |
 | `api/match.js` | The server for head to head and the Daily Brawl. |
 | `api/_dict.js` | Generated. Do not edit by hand. |
+| `stats.js` | Prints the usage numbers. Run it yourself; it is not served. |
 | `build.py` | Puts the word lists into the source and writes `app/index.html`. |
 
 To change the app: edit `src/index.src.html`, change the version string `V` in `app/sw.js`, run `python3 build.py`, then redeploy. If `V` is not changed, installed phones keep the old version.

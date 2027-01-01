@@ -711,7 +711,7 @@ function paint() {
       + `<h3>Next round</h3><div class="seg">${[30, 60, 90, 120, 180].map(s => `<label><input type="radio" name="vsecs" value="${s}"${s === pick ? ' checked' : ''}>${long(s)}</label>`).join('')}</div>
 <button type="button" class="big" data-do="start"${here.length < 2 ? ' disabled' : ''}>Start round ${state.last + 1}</button><small>Anyone in the session can start. All two-letter words count, and there's no pausing.</small>`;
     h += `<h3>Leaderboard</h3><table><tr><th>Player</th><th>Wins</th><th>Points</th><th>Rounds</th></tr>${state.players.map(p => `<tr><td>${esc(p.name)}${p.id === state.me ? ' (you)' : ''}${p.left ? ' <small>left</small>' : ''}</td><td>${p.wins}</td><td>${num(p.points)}</td><td>${p.played}</td></tr>`).join('')}</table>`
-      + (r ? share : '') + shownRounds.join('') + '<button type="button" class="alt" data-do="leave">Leave session</button><small>Nicknames, scores and boards in a session are stored online for 30 days after it was last used. Anyone with the code can join and see them.</small>';
+      + (r ? share : '') + shownRounds.join('') + '<button type="button" class="alt" data-do="leave">Leave session</button><small>Nicknames, scores and boards in a session are stored online for 30 days after it was last used. Anyone with the code can join and see them. To see whether people come back, we also keep a record of who played online and when for 180 days, under a scrambled ID with no nickname.</small>';
   }
   if (h !== lastHtml) { lastHtml = h; $('vsb').innerHTML = h; }
 }
@@ -782,7 +782,7 @@ function paintDay() {
 <button type="button" class="big" data-do="dare">Challenge your friends</button>`;
     h += `<h3>${t.today ? "Today's ranking" : 'Ranking'}</h3>` + (t.top.length ? `<table><tr><th>Player</th><th>Score</th></tr>${t.top.map(p => `<tr${p.you ? ' class="you"' : ''}><td><i>${p.place}.</i>${esc(p.name)}${p.you ? ' (you)' : ''}</td><td>${num(p.s)}</td></tr>`).join('')}</table>${t.total > t.top.length ? `<small>${t.total} players so far</small>` : ''}` : '<p class="note">Nobody has finished yet. Be the first!</p>');
     if (t.champs.length) h += `<h3>${t.today ? "Yesterday's" : "The day before's"} ${t.champs.length > 1 ? 'champions' : 'champion'}</h3><ul class="list">${t.champs.map(x => `<li><div class="info"><span class="who">${esc(x.name)}</span><br><b>${num(x.s)}</b><small>${x.board ? x.un + ' unused · ' : ''}beat ${x.of - t.champs.length} ${x.of - t.champs.length === 1 ? 'other' : 'others'}</small><p>${!x.board ? 'Play today to see the winning board' : x.words.map(([w, n]) => `<span>${w} <em>+${n}</em></span>`).join('') || 'No words'}</p></div>${x.board?.length ? mini(x.board) : ''}</li>`).join('')}</ul>`;
-    h += `<small>New letters in ${mins >= 60 ? (mins / 60 | 0) + ' hr ' : ''}${mins % 60} min. Anyone can see the nicknames and scores here. They are deleted after 30 days.</small>`;
+    h += `<small>New letters in ${mins >= 60 ? (mins / 60 | 0) + ' hr ' : ''}${mins % 60} min. Anyone can see the nicknames and scores here. They are deleted after 30 days. To see whether people come back, we also keep a record of who played online and when for 180 days, under a scrambled ID with no nickname.</small>`;
   }
   if (h !== dayHtml && !(input && document.activeElement === input && !today?.mine)) { dayHtml = h; $('dayb').innerHTML = h; }
 }
@@ -837,7 +837,7 @@ $('dayb').onclick = async e => {
   if (b.dataset.do === 'dare') return dare();
   me.name = $('dnick').value.trim(); if (!me.name) { $('dnick').focus(); return dayGripe('Pick a nickname first.'); }
   busy = true; b.disabled = true; dayGripe('');
-  try { const t = await call('day-start', { name: me.name }); keepMe(); gotDay(t); }
+  try { const t = await call('day-start', { name: me.name, invited: new URLSearchParams(location.search).has('daily') }); keepMe(); gotDay(t); }
   catch (e) { b.disabled = false; dayGripe(e.message); $('day').scrollTop = 0; }
   busy = false; watchDay();
 };

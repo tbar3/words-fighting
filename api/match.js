@@ -34,6 +34,8 @@ const TABLES = [
   'CREATE TABLE IF NOT EXISTS wf_limits (who text PRIMARY KEY, n int NOT NULL, until timestamptz NOT NULL)',
   'CREATE TABLE IF NOT EXISTS wf_days (day text PRIMARY KEY, dice text NOT NULL)',
   'CREATE TABLE IF NOT EXISTS wf_plays (day text NOT NULL, who text NOT NULL, name text NOT NULL, started bigint NOT NULL, done boolean NOT NULL DEFAULT false, score int, result text, PRIMARY KEY (day, who))',
+  'CREATE TABLE IF NOT EXISTS wf_events (at timestamptz NOT NULL, event text NOT NULL, who text NOT NULL, session text)',
+  'CREATE INDEX IF NOT EXISTS wf_events_at ON wf_events (at)',
 ];
 let sql;
 // Runs [text, params] queries in one transaction and returns the rows of each.
@@ -51,6 +53,19 @@ async function db(...queries) {
     await go(TABLES.map(t => [t])).catch(e => { if (!['23505', '42P07'].includes(e.code)) throw e; }); // another request made them first
     return go(queries);
   }
+}
+// ---- usage tracking, read by stats.js ----
+// Keeps only the event, the time, the hashed player id and a hash of the session code. Never nicknames, IP addresses, letters or boards.
+// Events: create, join, start, finish (head to head), day-start, day-invited (a first try opened from a shared link), day-finish.
+// It runs after the reply has been sent, and nothing it does can fail a request.
+const TRACK_DAYS = 180;
+function track(event, who, s, code) {
+  try {
+    const at = new Date().toISOString(), session = s ? hash(code + ':' + s.meta.created).slice(0, 16) : null; // created: codes can be reused later
+    const job = db([`DELETE FROM wf_events WHERE at < now() - interval '${TRACK_DAYS} days'`],
+      ['INSERT INTO wf_events (at, event, who, session) VALUES ($1, $2, $3, $4)', [at, event, who, session]]).catch(e => console.error('tracking', e.message));
+    require('@vercel/functions').waitUntil(job); // lets it finish after the reply
+  } catch (e) { console.error('tracking', e.message); }
 }
 const LIVE = `used > now() - interval '${DAYS} days'`;
 const put = (code, field, value) => ['INSERT INTO wf_fields VALUES ($1, $2, $3) ON CONFLICT (code, field) DO UPDATE SET value = EXCLUDED.value', [code, field, JSON.stringify(value)]];
@@ -183,10 +198,12 @@ async function runDay(req, b, me, clean) {
   if (b.op === 'day-start') {
     const name = clean(); await limit(req, 'day', 60);
     const now = Date.now(), day = dayOf(now), old = dayBefore(day, DAYS);
-    await db(['DELETE FROM wf_plays WHERE day < $1', [old]], ['DELETE FROM wf_days WHERE day < $1', [old]],
+    const [, , , fresh] = await db(['DELETE FROM wf_plays WHERE day < $1', [old]], ['DELETE FROM wf_days WHERE day < $1', [old]],
       ['INSERT INTO wf_days VALUES ($1, $2) ON CONFLICT DO NOTHING', [day, JSON.stringify(throwDice())]],
-      ['INSERT INTO wf_plays (day, who, name, started) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING', [day, me, name, now]]);
-    return dayView(day, me);
+      ['INSERT INTO wf_plays (day, who, name, started) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING RETURNING who', [day, me, name, now]]);
+    const v = await dayView(day, me);
+    if (fresh.length) track(b.invited === true ? 'day-invited' : 'day-start', me);
+    return v;
   }
   // day-save: a board saved during the round, or the finished one. The day is sent because a round can run past midnight.
   const day = String(b.day ?? '');
@@ -197,7 +214,8 @@ async function runDay(req, b, me, clean) {
   if (!play.done && now <= started + DAY_OPEN) {
     const x = scoreBoard(JSON.parse(play.dice), b.board);
     if (!b.final) x.raw = b.board.map(([i, r, c, as]) => [i, r, c, typeof as === 'string' ? as.slice(0, 1) : '']);
-    await db(['UPDATE wf_plays SET score = $3, result = $4, done = $5 WHERE day = $1 AND who = $2 AND NOT done', [day, me, x.s, JSON.stringify(x), !!b.final]]);
+    const [saved] = await db(['UPDATE wf_plays SET score = $3, result = $4, done = $5 WHERE day = $1 AND who = $2 AND NOT done RETURNING who', [day, me, x.s, JSON.stringify(x), !!b.final]]);
+    if (b.final && saved.length) track('day-finish', me);
   }
   return b.final ? dayView(day, me) : { now: Date.now(), ok: true };
 }
@@ -221,7 +239,9 @@ async function run(req) {
       const [, made] = await db([`DELETE FROM wf_sessions WHERE NOT (${LIVE})`], ['INSERT INTO wf_sessions (code) VALUES ($1) ON CONFLICT DO NOTHING RETURNING code', [code]]);
       if (!made.length) continue;
       const rows = (await db(put(code, 'meta', { created: Date.now() }), put(code, 'p:' + me, { name, joined: Date.now() }), all(code))).at(-1);
-      return view(code, parse(rows), me);
+      const s = parse(rows), v = view(code, s, me);
+      track('create', me, s, code);
+      return v;
     }
     throw new Error('No free code');
   }
@@ -238,7 +258,9 @@ async function run(req) {
     const name = clean();
     if (Object.entries(s.players).some(([id, p]) => id !== me && !p.left && p.name.toLowerCase() === name.toLowerCase())) throw fail(409, 'Someone here already has that nickname. Try another.');
     if (!mine && Object.keys(s.players).length >= MAX_PLAYERS) throw fail(409, `This session is full (${MAX_PLAYERS} players).`);
-    return write(put(code, 'p:' + me, { name, joined: mine && !mine.left ? mine.joined : Date.now() }));
+    const v = await write(put(code, 'p:' + me, { name, joined: mine && !mine.left ? mine.joined : Date.now() }));
+    if (!mine) track('join', me, s, code);
+    return v;
   }
   if (!mine || mine.left) throw fail(403, 'join');
   if (b.op === 'state') return view(code, s, me);
@@ -250,7 +272,9 @@ async function run(req) {
     if (Object.values(s.players).filter(p => !p.left).length < 2) throw fail(409, 'You need at least two players.');
     if (!TIMERS.includes(b.secs)) throw fail(400, 'bad timer');
     if (b.after >= MAX_ROUNDS) throw fail(409, `This session has played ${MAX_ROUNDS} rounds. Start a new one.`);
-    return write(putOnce(code, 'r:' + (b.after + 1), { dice: throwDice(), secs: b.secs, startAt: Date.now() + LEAD }));
+    const startAt = Date.now() + LEAD, v = await write(putOnce(code, 'r:' + (b.after + 1), { dice: throwDice(), secs: b.secs, startAt }));
+    if (v.rounds[0].startAt === startAt) track('start', me, s, code); // not when someone else's start got in first
+    return v;
   }
   if (b.op === 'submit') {
     const r = s.rounds.find(r => r.n === b.n), now = Date.now();
@@ -260,7 +284,9 @@ async function run(req) {
     if (r.closed) return view(code, s, me);
     const x = scoreBoard(r.dice, b.board);
     if (!b.final) { await db(put(code, `d:${r.n}:${me}`, { ...x, raw: b.board.map(([i, r, c, as]) => [i, r, c, typeof as === 'string' ? as.slice(0, 1) : '']) })); return { now: Date.now(), ok: true }; }
-    return write(putOnce(code, `s:${r.n}:${me}`, x));
+    const v = await write(putOnce(code, `s:${r.n}:${me}`, x));
+    track('finish', me, s, code);
+    return v;
   }
   throw fail(400, 'bad op');
 }
