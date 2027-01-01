@@ -168,8 +168,8 @@ async function dayView(day, me) {
   }
   return { now, day, today: day === dayOf(now), ends: dayEnds(now), mine, total: top[0]?.total || 0,
     top: top.sort((a, b) => a.place - b.place || (a.name < b.name ? -1 : 1)).map(p => ({ name: p.name, s: p.score, place: p.place, ...(p.who === me ? { you: true } : {}) })),
-    // Boards are only shown once the day is over, so nobody can copy one.
-    champs: champs.map(p => { const x = JSON.parse(p.result); return { name: p.name, s: x.s, un: x.un, words: x.words, board: x.board, of: p.total }; }) };
+    // Nobody's board is sent on the day itself, so it can't be copied. Yesterday's winning board is sent only to players who have had today's try.
+    champs: champs.map(p => { const x = JSON.parse(p.result); return { name: p.name, s: x.s, of: p.total, ...(mine && !mine.live ? { un: x.un, words: x.words, board: x.board } : {}) }; }) };
 }
 
 const throwDice = () => {

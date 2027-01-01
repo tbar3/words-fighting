@@ -63,6 +63,10 @@ h1{font:700 24px/1.05 var(--slab);margin:0}
 #paused{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:var(--deep);padding:20px}
 #paused.count b{font-size:120px;line-height:1}
 #paused b{font:700 34px/1.2 var(--slab)}
+/* Daily Brawl: letters are covered when the app loses focus, and never print */
+.veil #board::after{content:"Letters hidden. The clock is still running. Tap to go on.";position:absolute;inset:0;z-index:1;display:grid;place-content:center;text-align:center;padding:30px;background:var(--deep);font:700 22px/1.3 var(--slab)}
+.veil .die{visibility:hidden}
+@media print{.die,.mini{visibility:hidden!important}}
 @keyframes r{0%{transform:translateY(-26px) rotate(-200deg)}70%{transform:translateY(4px) rotate(12deg)}}
 /* iOS draws white status bar text, so the light scheme needs a dark strip behind it */
 [data-theme=day] body::before,[data-theme=day] .page::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--t);background:var(--ink);z-index:2}
@@ -478,7 +482,7 @@ function clock(ms) {
   lastBeep = s;
 }
 function finish() {
-  clearInterval(tick); endDrag(); sel = null; phase = 'end';
+  clearInterval(tick); endDrag(); sel = null; phase = 'end'; app.classList.remove('veil');
   if (picking) { const d = picking; picking = null; if (!duel || !d.as) home(d); }
   if ($('pick').open) $('pick').close();
   app.classList.remove('low');
@@ -775,7 +779,7 @@ function paintDay() {
       + `<ul class="list"><li><div class="info"><span class="who">Your score</span><br><b>${num(m.s)}</b><small>${m.un} unused</small><p>${m.words.map(([w, n]) => `<span>${w} <em>+${n}</em></span>`).join('')}${m.bad.map(w => `<s>${w}</s>`).join('') || (m.words.length ? '' : 'No words')}</p></div>${m.board.length ? mini(m.board) : ''}</li></ul>
 <button type="button" class="big" data-do="dare">Challenge your friends</button>`;
     h += `<h3>${t.today ? "Today's ranking" : 'Ranking'}</h3>` + (t.top.length ? `<table><tr><th>Player</th><th>Score</th></tr>${t.top.map(p => `<tr${p.you ? ' class="you"' : ''}><td><i>${p.place}.</i>${esc(p.name)}${p.you ? ' (you)' : ''}</td><td>${num(p.s)}</td></tr>`).join('')}</table>${t.total > t.top.length ? `<small>${t.total} players so far</small>` : ''}` : '<p class="note">Nobody has finished yet. Be the first!</p>');
-    if (t.champs.length) h += `<h3>${t.today ? "Yesterday's" : "The day before's"} ${t.champs.length > 1 ? 'champions' : 'champion'}</h3><ul class="list">${t.champs.map(x => `<li><div class="info"><span class="who">${esc(x.name)}</span><br><b>${num(x.s)}</b><small>${x.un} unused · beat ${x.of - t.champs.length} ${x.of - t.champs.length === 1 ? 'other' : 'others'}</small><p>${x.words.map(([w, n]) => `<span>${w} <em>+${n}</em></span>`).join('') || 'No words'}</p></div>${x.board.length ? mini(x.board) : ''}</li>`).join('')}</ul>`;
+    if (t.champs.length) h += `<h3>${t.today ? "Yesterday's" : "The day before's"} ${t.champs.length > 1 ? 'champions' : 'champion'}</h3><ul class="list">${t.champs.map(x => `<li><div class="info"><span class="who">${esc(x.name)}</span><br><b>${num(x.s)}</b><small>${x.board ? x.un + ' unused · ' : ''}beat ${x.of - t.champs.length} ${x.of - t.champs.length === 1 ? 'other' : 'others'}</small><p>${!x.board ? 'Play today to see the winning board' : x.words.map(([w, n]) => `<span>${w} <em>+${n}</em></span>`).join('') || 'No words'}</p></div>${x.board?.length ? mini(x.board) : ''}</li>`).join('')}</ul>`;
     h += `<small>New letters in ${mins >= 60 ? (mins / 60 | 0) + ' hr ' : ''}${mins % 60} min. Anyone can see the nicknames and scores here. They are deleted after 30 days.</small>`;
   }
   if (h !== dayHtml && !(input && document.activeElement === input && !today?.mine)) { dayHtml = h; $('dayb').innerHTML = h; }
@@ -840,6 +844,14 @@ $('daily').onclick = openDay;
 $('dayx').onclick = () => $('day').close();
 $('day').addEventListener('close', () => { clearTimeout(dayPoll); if (!duel && new URLSearchParams(location.search).has('daily')) history.replaceState(null, '', location.pathname); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('day').open && !daySending) { dayCalm = Date.now(); loadDay(); } });
+
+// A web page can't block screenshots. This covers the letters when the app is left, in the app switcher, and when a
+// computer's screenshot keys (Cmd+Shift or Win+Shift) go down. It stays until a tap, because those tools hand focus back first.
+function veil() { if (duel?.day && phase === 'play') { endDrag(); draw(); app.classList.add('veil'); } }
+addEventListener('blur', veil);
+document.addEventListener('visibilitychange', () => { if (document.hidden) veil(); });
+addEventListener('keydown', e => { if (e.key === 'PrintScreen' || e.metaKey && e.shiftKey) veil(); }, true);
+addEventListener('pointerdown', e => { if (app.classList.contains('veil')) { app.classList.remove('veil'); e.stopImmediatePropagation(); } }, true);
 
 // Bring back a round that was paused when the app closed or a match began.
 function back() {
