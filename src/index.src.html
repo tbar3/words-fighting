@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Words Fighting</title>
-<meta name="claude:search" content="A one-minute word dice game. Roll 15 letter dice, tap letters to spell the first word, then drag the rest onto a grid to build crossing words before time runs out. Words are checked against a built-in dictionary and scored. Ivory dice on a tomato-red board. Similar to crossword dice and speed word tile games.">
+<title>Loose Letters</title>
+<meta name="claude:search" content="A one-minute letter-dice crossword game. Roll 15 letter dice, tap letters to spell the first word, then drag the rest onto a grid to build crossing words before time runs out. Words are checked against a built-in dictionary and scored. Ivory dice on a tomato-red board.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#c23a22">
 <!--PWA-->
@@ -80,7 +80,7 @@ try { look(JSON.parse(localStorage.getItem('words-fighting-settings')) || {}); }
 </script>
 </head><body>
 <main id="app">
-<header><div><h1>Words Fighting</h1><div id="live" hidden></div><div id="tot"></div></div><div id="top"><button id="pause" class="ico" aria-label="Pause" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button><button id="gear" class="ico" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 7h8M19 7h2M3 17h2M13 17h8"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></button><div id="clock" role="timer">60</div></div></header>
+<header><div><h1>Loose Letters</h1><div id="live" hidden></div><div id="tot"></div></div><div id="top"><button id="pause" class="ico" aria-label="Pause" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button><button id="gear" class="ico" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 7h8M19 7h2M3 17h2M13 17h8"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></button><div id="clock" role="timer">60</div></div></header>
 <div id="bar"><i></i></div>
 <div id="board" aria-label="Board"></div>
 <style>
@@ -721,8 +721,8 @@ async function enter(op, code) {
   gotState(st); listen();
 }
 async function invite() {
-  const url = location.origin + location.pathname + '?m=' + state.code, text = `Play me at Words Fighting! Session code: ${state.code}`;
-  if (navigator.share) return navigator.share({ title: 'Words Fighting', text, url }).catch(() => {});
+  const url = location.origin + location.pathname + '?m=' + state.code, text = `Play me at Loose Letters! Session code: ${state.code}`;
+  if (navigator.share) return navigator.share({ title: 'Loose Letters', text, url }).catch(() => {});
   try { await navigator.clipboard.writeText(url); gripe('Link copied. Paste it in a message.'); } catch { gripe('Send this link: ' + url); }
 }
 let busy = false;
@@ -825,8 +825,8 @@ async function endDay() {
 }
 async function dare() {
   const you = today.top.find(p => p.you), url = location.origin + location.pathname + '?daily';
-  const text = `I scored ${num(today.mine.s)} in today's Words Fighting Daily Brawl${you ? ` and I'm #${you.place} of ${today.total}` : ''}. Same letters, 60 seconds, one try. Beat me!`;
-  if (navigator.share) return navigator.share({ title: 'Words Fighting', text, url }).catch(() => {});
+  const text = `I scored ${num(today.mine.s)} in today's Loose Letters Daily Brawl${you ? ` and I'm #${you.place} of ${today.total}` : ''}. Same letters, 60 seconds, one try. Beat me!`;
+  if (navigator.share) return navigator.share({ title: 'Loose Letters', text, url }).catch(() => {});
   try { await navigator.clipboard.writeText(text + ' ' + url); dayGripe('Copied. Paste it in a message.'); } catch { dayGripe('Send this link: ' + url); }
   $('day').scrollTop = 0;
 }

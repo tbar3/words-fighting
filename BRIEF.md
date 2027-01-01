@@ -1,6 +1,6 @@
-# Words Fighting: build brief
+# Loose Letters: build brief
 
-A one-minute, single-player word dice game that runs in the browser and works offline. The app is built and working. This file explains what was asked for, what exists, and what is left to do.
+A one-minute letter-dice crossword game that runs in the browser. Solo play works offline. The app is built and working. This file explains what was asked for, what exists, and what is left to do.
 
 ## Your first task
 
@@ -14,24 +14,22 @@ Deploy the `app/` folder to Vercel production as a new static project called `wo
 
 What I asked for:
 
-1. A web app version of a letter-dice game like Fighting Words, for my own play.
+1. A one-minute letter-dice crossword game as a web app, for my own play.
 2. Playable offline.
 3. A one-minute timer.
 4. A "Roll" button.
 5. Tap letters to create the first word.
 6. After that, drag letters to add words.
 7. Optimized for iPhone.
-8. Color scheme matched to the dice game, with an original vintage-dice look and no logo or package design from Fighting Words. The app was first called Minute Words and was renamed Words Fighting at the owner's request.
+8. An original vintage-dice look: ivory dice on a red board. The app was first called Minute Words, then Words Fighting, and is now Loose Letters. Saved-data names, the `wf_` tables, the repo and the Vercel project still use the old name. Do not change the saved-data names or tables: that would wipe scores and sessions.
 
 ## Rules of the game
-
-From a published review of the physical game (not the official rule sheet):
 
 - 15 letter dice, one minute, words connect crossword-style.
 - +2 points per letter in each valid word, so a letter shared by an across and a down word counts in both. -1 point per unused die. (Corrected by the owner; the first version scored +2 per word.)
 - A wild can be any letter, but stays that letter in every word it touches.
 
-Decisions made while building, because the review did not cover them:
+Decisions made while building:
 
 - The letters on each die are an original mix. One die has a wild on one of its six faces.
 - Two-letter words count.
@@ -40,8 +38,6 @@ Decisions made while building, because the review did not cover them:
 - An invalid word scores 0. The player can tap "Allow" to accept a word the dictionary lacks.
 - The same word made twice scores twice.
 - The round pauses if the app goes to the background. This can be turned off in Settings.
-
-The physical game also has an advanced mode. Its rules are unknown, so it is not built.
 
 ## How it plays
 
@@ -73,7 +69,7 @@ The physical game also has an advanced mode. Its rules are unknown, so it is not
 | `app/sw.js` | Service worker, cache-first. This is what makes it work offline. |
 | `app/manifest.webmanifest`, `app/icon-*.png` | Home Screen install details. |
 | `src/index.src.html` | The source: all HTML, CSS and JavaScript. Edit this. |
-| `src/words.txt` | ENABLE word list (public domain), made for word games. Not an official Scrabble list: those are copyrighted. |
+| `src/words.txt` | ENABLE word list (public domain), made for word games. Not an official tournament list: those are copyrighted. |
 | `src/extra-words.txt` | Newer words added by hand. Add your own here. |
 | `api/match.js` | The server for head to head and the Daily Brawl. |
 | `api/_dict.js` | Generated. Do not edit by hand. |
@@ -112,5 +108,4 @@ Tested in Chrome with touch emulation at iPhone screen sizes: rolling, tapping, 
 
 ## Possible next steps (not requested yet)
 
-- Match the dice letters, scoring and advanced mode to the official rule sheet.
 - Pass-and-play for two or more people.

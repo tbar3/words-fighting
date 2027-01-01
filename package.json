@@ -1,7 +1,7 @@
 {
   "name": "words-fighting",
   "private": true,
-  "description": "A one-minute word dice game. These packages are only used by the match server in api/.",
+  "description": "A one-minute letter-dice crossword game. These packages are only used by the match server in api/.",
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2"
   }

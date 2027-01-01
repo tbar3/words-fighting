@@ -13,7 +13,7 @@ ver = re.search(r"V = 'words-fighting-(\d+)'", (root / 'app/sw.js').read_text())
 s = s.replace('@@DICT@@', ''.join(out)).replace('@@VER@@', ver)
 HEAD = '''<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Words Fighting"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'''
+<meta name="apple-mobile-web-app-title" content="Loose Letters"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'''
 # Registers the service worker, looks for a new version on open and on return, and reloads into it between rounds.
 SW = '''<script>if('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   const sw = navigator.serviceWorker, had = !!sw.controller; let wait = 0;
