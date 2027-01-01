@@ -1,5 +1,7 @@
 # Loose Letters
 
+Live at https://loose-letters.vercel.app. The old address, words-fighting.vercel.app, must stay connected: old links and installed copies use it.
+
 A one-minute letter-dice crossword game for iPhone. Roll 15 letter dice, spell a first word, then drag the rest into crossing words. Works offline once installed.
 
 - `app/` is the finished site that Vercel serves.

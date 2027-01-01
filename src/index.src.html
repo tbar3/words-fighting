@@ -89,6 +89,9 @@ try { look(JSON.parse(localStorage.getItem('words-fighting-settings')) || {}); }
 #tray span{width:var(--d);height:var(--d);border-radius:22%;background:#0002}
 #tray .die{width:var(--d);height:var(--d);font-size:calc(var(--d)*.6)}
 #how{margin:0 0 8px;min-height:80px}
+#moved{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;padding:8px 8px 8px 12px;border-radius:12px;background:var(--ivory);color:var(--ink);font-size:14px;line-height:1.3}
+#moved b{overflow-wrap:anywhere}
+#mgo{flex:none;height:44px;padding:0 14px;border-radius:10px;background:var(--sun);font-weight:700}
 #msg{min-height:22px;font-size:14px;margin:6px 0;text-align:center}
 #acts{display:flex;flex-wrap:wrap;gap:8px}
 #acts.menu{display:grid;grid-template-columns:1fr 1fr}#acts.menu .alt{padding:0 6px}#acts.menu.odd>#go{grid-column:1/3}
@@ -112,6 +115,7 @@ main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px +
 #words .bad u{font:14px system-ui}#words .bad s{margin-right:8px}
 </style>
 <section id="low">
+<div id="moved" hidden><span>We've moved to <b>loose-letters.vercel.app</b></span><button type="button" id="mgo">Move my scores</button></div>
 <p id="how">Roll 15 letter dice and beat the clock. Tap letters to spell your first word, then drag the rest to build words across and down.</p>
 <div id="end" hidden aria-live="polite"><div id="res"><div id="pts"></div><div id="sum"></div></div><div id="words"></div></div>
 <div id="tray" hidden></div>
@@ -154,7 +158,7 @@ main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px +
 .sw input:checked{background:var(--sun)}
 .sw input:checked::before{transform:translateX(20px);background:var(--ink)}
 .page ul{margin:0;padding-left:20px}.page li{margin-bottom:6px}
-#wipe{width:100%;margin-top:18px}
+#wipe,#bring{width:100%;margin-top:18px}
 </style>
 <dialog id="set" class="page" aria-label="Settings"><form method="dialog">
 <header><h2>Settings</h2><button class="done">Done</button></header>
@@ -178,6 +182,7 @@ main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px +
 <li>Each unused letter is −1. Only your largest connected group counts.</li>
 <li>To swap a letter on the board, drag another one over its middle and hold until a ring appears around it.</li>
 <li>The yellow ★ die can be any letter.</li></ul></fieldset>
+<button type="button" id="bring" class="alt" hidden>Bring in scores from the old address</button>
 <button type="button" id="wipe" class="alt">Reset scores and history</button>
 <small style="text-align:center">Version @@VER@@</small>
 </form></dialog>
@@ -214,7 +219,7 @@ main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px +
 .net .code{font:700 40px/1.1 var(--slab);letter-spacing:.12em;-webkit-user-select:text;user-select:text}
 .net .note{margin:10px 0 0}
 #vs [data-do=join] input{text-transform:uppercase}
-#vserr,#dayerr{min-height:22px;margin:10px 0 0;font-weight:600}
+#vserr,#dayerr,#mverr{min-height:22px;margin:10px 0 0;font-weight:600}
 .net table{width:100%;border-collapse:collapse}
 .net th{font-size:14px;font-weight:400;text-align:right;padding:0 0 4px 8px}
 .net td{padding:10px 0 10px 8px;border-top:1px solid var(--line);text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
@@ -233,6 +238,11 @@ main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px +
 <dialog id="day" class="page net" aria-label="Daily Brawl"><form method="dialog">
 <header><h2>Daily Brawl</h2><button type="button" id="dayx" class="done">Close</button></header>
 <div id="dayerr" role="alert"></div><div id="dayb"></div>
+</form></dialog>
+<style>.page textarea{width:100%;height:110px;border:2px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--ivory);color:var(--ink);font:16px system-ui;-webkit-user-select:text;user-select:text;margin-top:8px}</style>
+<dialog id="mv" class="page net" aria-label="Move your scores"><form method="dialog">
+<header><h2>Move your scores</h2><button type="button" id="mvx" class="done">Close</button></header>
+<div id="mverr" role="alert"></div><div id="mvb"></div>
 </form></dialog>
 <script id="dict" type="text/plain">@@DICT@@</script>
 <script>
@@ -266,6 +276,10 @@ let hist = [], entry = null; // entry: the round on the results screen, updated 
 try { hist = JSON.parse(localStorage.getItem(HKEY)) || []; } catch {}
 const storeHist = () => { try { localStorage.setItem(HKEY, JSON.stringify(hist)); } catch {} };
 
+// The game moved address in 2027. Both addresses run the same game and share one server, but browsers keep scores per address.
+const OLD = 'https://words-fighting.vercel.app', NEW = 'https://loose-letters.vercel.app', atOld = location.origin === OLD;
+const homeUrl = () => atOld ? NEW + '/' : location.origin + location.pathname; // links sent to friends always use the new one
+
 // ---- sound ----
 let ac;
 function beep(f, len = .06, at = 0, type = 'triangle', vol = .15) {
@@ -297,7 +311,8 @@ function draw() {
   board.innerHTML = '<div id="hot" hidden></div>' + (phase === 'idle' ? demo : phase === 'pause' || phase === 'count' ? [] : on()).map(d =>
     btn(d, `left:calc(var(--c)*${d.c} + 1.5px);top:calc(var(--c)*${d.r} + 1.5px)`)).join('') + (phase === 'pause' ? '<div id="paused"><b>Paused</b><span>Your letters are hidden until you resume.</span></div>' : phase === 'count' ? `<div id="paused" class="count"><b>${duel.count}</b><span>Same letters for everyone. Get ready!</span></div>` : '');
   tray.innerHTML = order.map(i => dice[i]).map(d => d.r == null && phase !== 'pause' && phase !== 'count' ? btn(d) : '<span></span>').join('');
-  $('how').hidden = phase !== 'idle';
+  const nudgeMove = atOld && (phase === 'idle' || phase === 'end') && !!(save.rounds.length || hist.length);
+  $('moved').hidden = !nudgeMove; $('how').hidden = phase !== 'idle' || nudgeMove;
   tray.hidden = phase === 'idle' || phase === 'end';
   $('end').hidden = phase !== 'end';
   $('clr').hidden = $('mix').hidden = phase !== 'play'; $('pause').hidden = phase !== 'play' || !!duel;
@@ -721,7 +736,7 @@ async function enter(op, code) {
   gotState(st); listen();
 }
 async function invite() {
-  const url = location.origin + location.pathname + '?m=' + state.code, text = `Play me at Loose Letters! Session code: ${state.code}`;
+  const url = homeUrl() + '?m=' + state.code, text = `Play me at Loose Letters! Session code: ${state.code}`;
   if (navigator.share) return navigator.share({ title: 'Loose Letters', text, url }).catch(() => {});
   try { await navigator.clipboard.writeText(url); gripe('Link copied. Paste it in a message.'); } catch { gripe('Send this link: ' + url); }
 }
@@ -824,7 +839,7 @@ async function endDay() {
   watchDay();
 }
 async function dare() {
-  const you = today.top.find(p => p.you), url = location.origin + location.pathname + '?daily';
+  const you = today.top.find(p => p.you), url = homeUrl() + '?daily';
   const text = `I scored ${num(today.mine.s)} in today's Loose Letters Daily Brawl${you ? ` and I'm #${you.place} of ${today.total}` : ''}. Same letters, 60 seconds, one try. Beat me!`;
   if (navigator.share) return navigator.share({ title: 'Loose Letters', text, url }).catch(() => {});
   try { await navigator.clipboard.writeText(text + ' ' + url); dayGripe('Copied. Paste it in a message.'); } catch { dayGripe('Send this link: ' + url); }
@@ -853,6 +868,99 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) veil(
 addEventListener('keydown', e => { if (e.key === 'PrintScreen' || e.metaKey && e.shiftKey) veil(); }, true);
 addEventListener('pointerdown', e => { if (app.classList.contains('veil')) { app.classList.remove('veil'); e.stopImmediatePropagation(); } }, true);
 
+// ---- moving scores to the new address ----
+// One tap opens the new address, and the two pages pass the data straight to each other. Nothing goes in a link or to the server.
+// Home Screen apps keep their own storage, so for those it is copied and pasted instead, without the secret player key.
+const MVKEY = 'words-fighting-moved'; // how many of the old address's rounds are already in the total here
+const pack = withMe => ({ looseLetters: 1, save, set, hist, ...(withMe ? { me: { key: me.key, name: me.name, code: me.code } } : {}) });
+const say = (html, err = '') => { $('mvb').innerHTML = html; $('mverr').textContent = err; if (!$('mv').open) $('mv').showModal(); };
+
+// Everything coming in is checked piece by piece, because pasted text could hold anything.
+function unpack(d) {
+  if (d?.looseLetters !== 1) return null;
+  const isNum = n => typeof n === 'number' && isFinite(n), list = x => Array.isArray(x) ? x : [], obj = x => x && typeof x === 'object' ? x : {};
+  const out = { rounds: list(obj(d.save).rounds).filter(isNum), bests: {}, set: {}, hist: [], me: null };
+  for (const [k, v] of Object.entries(obj(obj(d.save).bests))) if (/^\d{1,4}$/.test(k) && isNum(v)) out.bests[k] = v;
+  const s = obj(d.set), one = { secs: [0, 30, 60, 90, 120, 180], sort: ['mixed', 'vowels'], theme: ['red', 'ocean', 'forest', 'grape', 'night', 'day'], font: ['slab', 'round', 'modern', 'type', 'comic'] };
+  for (const k in one) if (one[k].includes(s[k])) out.set[k] = s[k];
+  for (const k of ['sound', 'two', 'auto', 'live']) if (typeof s[k] === 'boolean') out.set[k] = s[k];
+  for (const h of list(d.hist).slice(-KEEP)) {
+    if (![h?.t, h?.secs, h?.s, h?.un].every(isNum)) continue;
+    const words = list(h.words).filter(w => /^[A-Z]{1,11}$/.test(w?.[0]) && isNum(w[1])).map(w => [w[0], w[1]]);
+    const board = list(h.board).filter(b => [b?.[0], b?.[1]].every(n => Number.isInteger(n) && n >= 0 && n < N) && /^[A-Z]?$/.test(b[2]) && ['', 'x', 'w'].includes(b[3])).map(b => b.slice(0, 4));
+    if (board.length) out.hist.push({ t: h.t, secs: h.secs, s: h.s, un: h.un, words, board, ...(h.vs ? { vs: 1 } : {}), ...(h.day ? { day: 1 } : {}) });
+  }
+  const m = obj(d.me);
+  if (/^[\w-]{20,100}$/.test(m.key)) out.me = { key: m.key, name: typeof m.name === 'string' ? m.name.slice(0, 16) : '', code: /^[A-Z0-9]{6}$/.test(m.code) ? m.code : '' };
+  return out;
+}
+// Adds to what is here already. Doing it twice doesn't count anything twice.
+function takeIn(d) {
+  const x = unpack(d); if (!x) return null;
+  let had = null, mine = null;
+  try { had = localStorage.getItem(MVKEY); mine = localStorage.getItem(MKEY); } catch {}
+  save.rounds = [...x.rounds.slice(+had || 0), ...save.rounds];
+  for (const k in x.bests) save.bests[k] = Math.max(save.bests[k] ?? -99, x.bests[k]);
+  store();
+  const id = h => h.t + ':' + h.s, seen = new Set(hist.map(id)), fresh = x.hist.filter(h => !seen.has(id(h)));
+  hist = [...hist, ...fresh].sort((a, b) => a.t - b.t);
+  while (hist.length > KEEP) hist.splice(hist.indexOf(hist.reduce((a, b) => b.s < a.s ? b : a)), 1);
+  storeHist();
+  if (had == null) { set = { ...set, ...x.set }; look(set); try { localStorage.setItem(SKEY, JSON.stringify(set)); } catch {} }
+  if (x.me && !mine) { me = { ...me, ...x.me }; keepMe(); } // someone who has already played online here keeps who they are
+  try { localStorage.setItem(MVKEY, Math.max(+had || 0, x.rounds.length)); } catch {}
+  if (phase === 'idle') idle(); else draw();
+  return fresh.length;
+}
+const moveDone = n => `<p class="note"><strong>Done. ${n ? `${n} ${n === 1 ? 'round' : 'rounds'} moved.` : 'Everything was already here.'}</strong> Your scores, settings and history are at the new address now.</p><button type="button" class="big" data-do="close">Play</button>`;
+const pasteBox = `<h3>Paste your scores</h3><p class="note">In the old app, tap Move my scores, then Copy my scores. Then paste them here.</p><button type="button" class="big" data-do="paste">Paste my scores</button><textarea id="mvtext" aria-label="Copied scores" placeholder="Or paste here yourself"></textarea><button type="button" class="alt" data-do="use">Use this</button>`;
+
+function openMove() {
+  const app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const tap = '<button type="button" class="big" data-do="send">Move my scores</button><small>Opens the new address and brings your scores, settings and history along.</small>';
+  const copy = `<button type="button" class="${app ? 'big' : 'alt'}" data-do="copy">Copy my scores</button><h3>For the Home Screen app</h3><ul><li>Tap Copy my scores above.</li><li>Open loose-letters.vercel.app in Safari. Tap Share, then Add to Home Screen.</li><li>Open the new app, go to Settings, and tap Bring in scores from the old address.</li><li>Check your scores are there before you delete the old app.</li></ul>`;
+  say(app ? copy : tap + copy);
+}
+let other = null; // the new address's window, opened by send
+addEventListener('message', e => {
+  if (atOld && other && e.origin === NEW && e.source === other) {
+    if (e.data === 'll-ready') other.postMessage(pack(true), NEW);
+    if (e.data === 'll-done') say('<p class="note"><strong>Your scores are at the new address.</strong> You can close this page and play there from now on.</p>');
+  }
+  if (!atOld && opener && e.origin === OLD && e.source === opener && waiting) {
+    const n = takeIn(e.data); if (n == null) return;
+    clearTimeout(waiting); waiting = 0; e.source.postMessage('ll-done', OLD); say(moveDone(n));
+  }
+});
+let waiting = 0;
+function receive() {
+  history.replaceState(null, '', location.pathname);
+  const lost = () => { waiting = 0; say(pasteBox, "The old page didn't answer. You can still copy and paste."); };
+  if (!opener) return lost();
+  say('<p class="note"><strong>Bringing your scores over…</strong></p>');
+  waiting = setTimeout(lost, 8000); opener.postMessage('ll-ready', OLD);
+}
+function paste(text) {
+  let n = null; try { n = takeIn(JSON.parse(text)); } catch {}
+  if (n == null) $('mverr').textContent = "That isn't a copy of your scores. Copy them again in the old app."; else say(moveDone(n));
+}
+$('mvb').onclick = async e => {
+  const d = e.target.closest('button[data-do]')?.dataset.do;
+  if (d === 'close') $('mv').close();
+  if (d === 'send') { other = open(NEW + '/?move', '_blank'); if (!other) $('mverr').textContent = "Your browser blocked the new page. Use Copy my scores instead."; }
+  if (d === 'copy') {
+    const text = JSON.stringify(pack(false));
+    try { await navigator.clipboard.writeText(text); $('mverr').textContent = 'Copied. Now follow the steps below.'; }
+    catch { say(`<p class="note">Select all of this and copy it.</p><textarea readonly id="mvtext"></textarea>`); $('mvtext').value = text; $('mvtext').select(); }
+  }
+  if (d === 'paste') { try { paste(await navigator.clipboard.readText()); } catch { $('mvtext').focus(); } }
+  if (d === 'use') paste($('mvtext').value);
+};
+$('mvx').onclick = () => $('mv').close();
+$('mgo').onclick = openMove;
+$('bring').hidden = atOld;
+$('bring').onclick = () => { $('set').close(); say(pasteBox); };
+
 // Bring back a round that was paused when the app closed or a match began.
 function back() {
   let old = null;
@@ -863,6 +971,7 @@ function back() {
 back();
 if (new URLSearchParams(location.search).has('m')) openVs();
 else if (new URLSearchParams(location.search).has('daily')) openDay();
+else if (!atOld && new URLSearchParams(location.search).has('move')) receive();
 
 // The update script asks this before reloading, so a new version never interrupts a round.
 window.canReload = () => !document.querySelector('dialog[open]') && (phase === 'idle' || phase === 'pause' || phase === 'end' && document.hidden);
