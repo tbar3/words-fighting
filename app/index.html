@@ -177,7 +177,7 @@ main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px +
 <li>To swap a letter on the board, drag another one over its middle and hold until a ring appears around it.</li>
 <li>The yellow ★ die can be any letter.</li></ul></fieldset>
 <button type="button" id="wipe" class="alt">Reset scores and history</button>
-<small style="text-align:center">Version 10</small>
+<small style="text-align:center">Version 11</small>
 </form></dialog>
 <style>
 #hist .seg{margin-top:10px}
@@ -617,6 +617,7 @@ function gotState(st) {
 function listen() {
   clearTimeout(poll);
   if (!$('vs').open || !state || duel || document.hidden) return;
+  if (Date.now() - calm > 1200000) return gripe('Updates stopped after 20 quiet minutes. Close this page and open it again to refresh.'); // lets the database sleep
   poll = setTimeout(async () => {
     try { const st = await call('state'); if (state && !duel) gotState(st); }
     catch (e) { if (e.status === 403 || e.status === 404) drop(e.status === 404 ? e.message : ''); else if (!duel) gripe(e.message); }

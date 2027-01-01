@@ -8,6 +8,6 @@ A one-minute word dice game for iPhone. Roll 15 letter dice, spell a first word,
 
 ## Head to head
 
-`api/match.js` runs on Vercel and needs a Redis database. In the Vercel project, open Storage, add Upstash for Redis, connect it to this project, then redeploy. It sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Solo play works without it.
+`api/match.js` runs on Vercel and needs a Neon Postgres database. In the Vercel project, open Storage, add Neon, connect it to this project, then redeploy. That sets `DATABASE_URL`, and the tables are created on first use. Solo play works without it.
 
 Rules and design notes are in [BRIEF.md](BRIEF.md). The word list is ENABLE, a public-domain list made for word games, plus the newer words in `src/extra-words.txt`. It is not an official Scrabble list.

@@ -1,12 +1,12 @@
 // Head to head sessions. One endpoint, POST /api/match, body { op, key, code, ... }.
 //
-// Each session is one Redis hash, "wf:<CODE>", with fields:
+// Storage is Postgres (Neon). Each session has a row in wf_sessions and its data in wf_fields, by field name:
 //   meta        { created }
 //   p:<id>      { name, joined, left? }          a player
 //   r:<n>       { dice, startAt, secs }          a round, letters included
 //   d:<n>:<id>  a draft board, saved during the round in case the phone drops out
 //   s:<n>:<id>  a finished board
-// Separate fields mean two players writing at the same moment never overwrite each other.
+// Separate rows mean two players writing at the same moment never overwrite each other.
 // A player's id is a hash of a secret key that stays on their phone, so there are no accounts.
 const { createHash, randomInt } = require('crypto');
 
@@ -25,14 +25,34 @@ function dict() {
 const fail = (status, error) => Object.assign(new Error(error), { status });
 const hash = s => createHash('sha256').update(s).digest('hex');
 
-async function redis(...cmds) {
-  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) throw fail(503, 'setup');
-  const res = await fetch(url.replace(/\/$/, '') + '/pipeline', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(cmds) });
-  if (!res.ok) throw new Error('Redis answered ' + res.status);
-  return (await res.json()).map(r => { if (r.error) throw new Error('Redis: ' + r.error); return r.result; });
+// The tables are made on first use, so there is nothing to set up by hand.
+const TABLES = [
+  'CREATE TABLE IF NOT EXISTS wf_sessions (code text PRIMARY KEY, used timestamptz NOT NULL DEFAULT now())',
+  'CREATE TABLE IF NOT EXISTS wf_fields (code text NOT NULL REFERENCES wf_sessions ON DELETE CASCADE, field text NOT NULL, value text NOT NULL, PRIMARY KEY (code, field))',
+  'CREATE TABLE IF NOT EXISTS wf_limits (who text PRIMARY KEY, n int NOT NULL, until timestamptz NOT NULL)',
+];
+let sql;
+// Runs [text, params] queries in one transaction and returns the rows of each.
+async function db(...queries) {
+  if (!sql) {
+    // Vercel may add a prefix to the name, so accept any variable that ends this way.
+    const names = Object.keys(process.env).filter(k => /(^|_)(DATABASE_URL|POSTGRES_URL)$/.test(k) && /^postgres(ql)?:/.test(process.env[k])).sort((a, b) => a.length - b.length);
+    if (!names.length) throw fail(503, 'setup');
+    sql = require('@neondatabase/serverless').neon(process.env[names.includes('DATABASE_URL') ? 'DATABASE_URL' : names[0]]);
+  }
+  const go = list => sql.transaction(list.map(([text, params = []]) => sql.query(text, params)));
+  try { return await go(queries); }
+  catch (e) {
+    if (e.code !== '42P01') throw e; // anything but "table does not exist"
+    await go(TABLES.map(t => [t])).catch(e => { if (!['23505', '42P07'].includes(e.code)) throw e; }); // another request made them first
+    return go(queries);
+  }
 }
+const LIVE = `used > now() - interval '${DAYS} days'`;
+const put = (code, field, value) => ['INSERT INTO wf_fields VALUES ($1, $2, $3) ON CONFLICT (code, field) DO UPDATE SET value = EXCLUDED.value', [code, field, JSON.stringify(value)]];
+const putOnce = (code, field, value) => ['INSERT INTO wf_fields VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [code, field, JSON.stringify(value)]];
+const touch = code => ['UPDATE wf_sessions SET used = now() WHERE code = $1', [code]];
+const all = code => [`SELECT field, value FROM wf_fields JOIN wf_sessions USING (code) WHERE code = $1 AND ${LIVE}`, [code]];
 
 // board: [[dieId, row, col, wildLetter]]. Same steps as score() in the page.
 function scoreBoard(dice, board) {
@@ -68,11 +88,10 @@ function scoreBoard(dice, board) {
     board: on.map(d => [d.r, d.c, d.l, !used.has(d) ? 'x' : d.wild ? 'w' : '']) };
 }
 
-function parse(flat) {
+function parse(rows) {
   const s = { meta: null, players: {}, rounds: [], drafts: {}, subs: {} };
-  const list = Array.isArray(flat) ? flat : Object.entries(flat || {}).flat();
-  for (let i = 0; i < list.length; i += 2) {
-    const [kind, a, b] = list[i].split(':'), v = typeof list[i + 1] === 'string' ? JSON.parse(list[i + 1]) : list[i + 1];
+  for (const { field, value } of rows) {
+    const [kind, a, b] = field.split(':'), v = JSON.parse(value);
     if (kind === 'meta') s.meta = v;
     else if (kind === 'p') s.players[a] = v;
     else if (kind === 'r') s.rounds.push({ n: +a, ...v });
@@ -112,15 +131,15 @@ function view(code, s, me) {
 
 async function limit(req, what, max) {
   const ip = String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '').split(',')[0];
-  const k = `wf-limit:${what}:${hash(ip).slice(0, 16)}`;
-  const [n] = await redis(['INCR', k], ['EXPIRE', k, 3600]);
+  const [, [{ n }]] = await db(['DELETE FROM wf_limits WHERE until < now()'],
+    ["INSERT INTO wf_limits VALUES ($1, 1, now() + interval '1 hour') ON CONFLICT (who) DO UPDATE SET n = wf_limits.n + 1 RETURNING n", [`${what}:${hash(ip).slice(0, 16)}`]]);
   if (n > max) throw fail(429, 'Too many tries. Wait a while and try again.');
 }
 
 async function run(req) {
   const b = req.body && typeof req.body === 'object' ? req.body : {};
   if (typeof b.key !== 'string' || b.key.length < 20 || b.key.length > 100) throw fail(400, 'bad key');
-  const me = hash(b.key).slice(0, 12), ttl = DAYS * 86400;
+  const me = hash(b.key).slice(0, 12);
   const clean = () => {
     const name = String(b.name ?? '').normalize('NFC').replace(/[\p{C}\p{Z}]+/gu, ' ').trim();
     if (!name || [...name].length > 16) throw fail(400, 'Pick a nickname of 1 to 16 characters.');
@@ -130,32 +149,32 @@ async function run(req) {
   if (b.op === 'create') {
     const name = clean(); await limit(req, 'create', 30);
     for (let i = 0; i < 5; i++) {
-      const code = Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join(''), k = 'wf:' + code;
-      const [fresh] = await redis(['HSETNX', k, 'meta', JSON.stringify({ created: Date.now() })]);
-      if (!fresh) continue;
-      const [, , flat] = await redis(['HSET', k, 'p:' + me, JSON.stringify({ name, joined: Date.now() })], ['EXPIRE', k, ttl], ['HGETALL', k]);
-      return view(code, parse(flat), me);
+      const code = Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
+      const [, made] = await db([`DELETE FROM wf_sessions WHERE NOT (${LIVE})`], ['INSERT INTO wf_sessions (code) VALUES ($1) ON CONFLICT DO NOTHING RETURNING code', [code]]);
+      if (!made.length) continue;
+      const rows = (await db(put(code, 'meta', { created: Date.now() }), put(code, 'p:' + me, { name, joined: Date.now() }), all(code))).at(-1);
+      return view(code, parse(rows), me);
     }
     throw new Error('No free code');
   }
 
-  const code = String(b.code ?? '').toUpperCase(), k = 'wf:' + code;
+  const code = String(b.code ?? '').toUpperCase();
   if (!/^[A-Z0-9]{6}$/.test(code)) throw fail(404, 'No session has that code. Check it and try again.');
   if (b.op === 'join') await limit(req, 'join', 120);
-  const s = parse((await redis(['HGETALL', k]))[0]);
+  const s = parse((await db(all(code)))[0]);
   if (!s.meta) throw fail(404, 'That session has ended or the code is wrong.');
-  const write = async (...cmds) => view(code, parse((await redis(...cmds, ['EXPIRE', k, ttl], ['HGETALL', k])).at(-1)), me);
+  const write = async query => view(code, parse((await db(query, touch(code), all(code))).at(-1)), me);
   const mine = s.players[me];
 
   if (b.op === 'join') {
     const name = clean();
     if (Object.entries(s.players).some(([id, p]) => id !== me && !p.left && p.name.toLowerCase() === name.toLowerCase())) throw fail(409, 'Someone here already has that nickname. Try another.');
     if (!mine && Object.keys(s.players).length >= MAX_PLAYERS) throw fail(409, `This session is full (${MAX_PLAYERS} players).`);
-    return write(['HSET', k, 'p:' + me, JSON.stringify({ name, joined: mine && !mine.left ? mine.joined : Date.now() })]);
+    return write(put(code, 'p:' + me, { name, joined: mine && !mine.left ? mine.joined : Date.now() }));
   }
   if (!mine || mine.left) throw fail(403, 'join');
   if (b.op === 'state') return view(code, s, me);
-  if (b.op === 'leave') return write(['HSET', k, 'p:' + me, JSON.stringify({ ...mine, left: Date.now() })]);
+  if (b.op === 'leave') return write(put(code, 'p:' + me, { ...mine, left: Date.now() }));
 
   const last = s.rounds.at(-1);
   if (b.op === 'start') {
@@ -165,7 +184,7 @@ async function run(req) {
     if (b.after >= MAX_ROUNDS) throw fail(409, `This session has played ${MAX_ROUNDS} rounds. Start a new one.`);
     const dice = DICE.map(f => f[randomInt(6)]);
     for (let i = dice.length - 1; i; i--) { const j = randomInt(i + 1); [dice[i], dice[j]] = [dice[j], dice[i]]; }
-    return write(['HSETNX', k, 'r:' + (b.after + 1), JSON.stringify({ dice, secs: b.secs, startAt: Date.now() + LEAD })]);
+    return write(putOnce(code, 'r:' + (b.after + 1), { dice, secs: b.secs, startAt: Date.now() + LEAD }));
   }
   if (b.op === 'submit') {
     const r = s.rounds.find(r => r.n === b.n), now = Date.now();
@@ -174,8 +193,8 @@ async function run(req) {
     if (now < r.startAt) throw fail(409, 'The round has not started.');
     if (r.closed) return view(code, s, me);
     const x = scoreBoard(r.dice, b.board);
-    if (!b.final) { await redis(['HSET', k, `d:${r.n}:${me}`, JSON.stringify({ ...x, raw: b.board.map(([i, r, c, as]) => [i, r, c, typeof as === 'string' ? as.slice(0, 1) : '']) })]); return { now: Date.now(), ok: true }; }
-    return write(['HSETNX', k, `s:${r.n}:${me}`, JSON.stringify(x)]);
+    if (!b.final) { await db(put(code, `d:${r.n}:${me}`, { ...x, raw: b.board.map(([i, r, c, as]) => [i, r, c, typeof as === 'string' ? as.slice(0, 1) : '']) })); return { now: Date.now(), ok: true }; }
+    return write(putOnce(code, `s:${r.n}:${me}`, x));
   }
   throw fail(400, 'bad op');
 }

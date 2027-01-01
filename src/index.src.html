@@ -615,6 +615,7 @@ function gotState(st) {
 function listen() {
   clearTimeout(poll);
   if (!$('vs').open || !state || duel || document.hidden) return;
+  if (Date.now() - calm > 1200000) return gripe('Updates stopped after 20 quiet minutes. Close this page and open it again to refresh.'); // lets the database sleep
   poll = setTimeout(async () => {
     try { const st = await call('state'); if (state && !duel) gotState(st); }
     catch (e) { if (e.status === 403 || e.status === 404) drop(e.status === 404 ? e.message : ''); else if (!duel) gripe(e.message); }
