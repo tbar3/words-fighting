@@ -190,7 +190,7 @@ main{width:auto;margin:0;padding:6px calc(12px + var(--rt)) var(--b) calc(12px +
 <li>The yellow ★ die can be any letter.</li></ul></fieldset>
 <button type="button" id="bring" class="alt" hidden>Bring in scores from the old address</button>
 <button type="button" id="wipe" class="alt">Reset scores and history</button>
-<small style="text-align:center">Version 15</small>
+<small style="text-align:center">Version 16</small>
 </form></dialog>
 <style>
 #hist .seg{margin-top:10px}
@@ -304,7 +304,7 @@ const rattle = n => { for (let i = 0; i < n; i++) beep(180 + Math.random() * 260
 let duel = null; // the live online round: { n, end, day } in server time. day is set for the Daily Brawl
 let phase = 'idle', dice = [], free = false, sel = null, until = 0, drag = null, ok = new Set(), used = new Set(), picking = null, tick = 0;
 
-const demo = [['W',4,3],['O',4,4],['R',4,5],['D',4,6],['S',4,7],['O',5,5],['L',6,5],['L',7,5]].map(([f,r,c], id) => ({ id, f, r, c, as: '' }));
+const demo = [...[...'LETTERS'].map((l, i) => [l, 2 + i, 7]), ...[...'LOOS'].map((l, i) => [l, 6, 3 + i])].map(([f,r,c], id) => ({ id, f, r, c, as: '' }));
 const num = n => n < 0 ? '−' + -n : '' + n;
 const face = d => d.f === '*' ? (d.as || '★') : d.f;
 const on = () => dice.filter(d => d.r != null);
